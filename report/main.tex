@@ -206,6 +206,8 @@ Na etapa de análise espectral (\texttt{src/spectral.py}), a matriz $A = -\epsil
 
 Para a integração temporal (\texttt{src/integrators.py} e \texttt{scripts/validate\_\allowbreak integrators.py}), os quatro integradores (Euler Explícito, RK4, Euler Implícito e Trapézio/Crank--Nicolson) foram implementados do zero em \texttt{Python}. Nos esquemas implícitos, como a matriz $M = I - \gamma h A$ (com $\gamma = 1$ no Euler Implícito e $\gamma = 1/2$ em Crank--Nicolson) permanece constante para passo $h$ fixo, pré-fatoramos $PM = LU$ uma única vez fora do laço temporal com \texttt{scipy.linalg.\allowbreak lu\_factor}, resolvendo apenas substituições triangulares em $\mathcal{O}(N^2)$ a cada passo via \texttt{scipy.linalg.\allowbreak lu\_solve}, com verificação direta frente a \texttt{numpy.linalg.solve}. A solução analítica de referência $\mathbf{x}_{\text{exato}}(t) = e^{At}\mathbf{x}_0$ foi obtida por aproximação de Padé via \texttt{scipy.linalg.expm}.
 
+Na etapa de avaliação de estabilidade e desempenho (\texttt{src/benchmarks.py} e \texttt{scripts/\allowbreak benchmark\_\allowbreak stability.py}), comparamos os métodos explícitos e implícitos na sub-rede principal ($N = 120$) ao longo de múltiplos passos $h$, aferindo o tempo de execução de CPU como a mediana de $15$ repetições via \texttt{time.perf\_counter()} após aquecimento (com $5$ a $7$ repetições no modo lento sem cache para $K \ge 1.000$). Para os esquemas implícitos, confrontamos diretamente a resolução do sistema $(I - \gamma h A)\mathbf{x}_{k+1} = \mathbf{b}_k$ a cada iteração via \texttt{numpy.linalg.solve} ($\mathcal{O}(KN^3)$) com a pré-fatoração única $PM = LU$ antes do laço temporal via \texttt{scipy.linalg.\allowbreak lu\_factor} e \texttt{lu\_solve} ($\mathcal{O}(N^3 + KN^2)$).
+
 % ======================================================================
 % 5. EXPERIMENTOS NUMÉRICOS
 % ======================================================================
@@ -350,6 +352,68 @@ Os resultados da Tabela~\ref{tab:validacao_analitica} e da Figura~\ref{fig:valid
     \item \textbf{Confirmação exata das ordens de convergência ($1, 1, 2, 4$):} na região assintótica, as inclinações empíricas ajustam-se com precisão às ordens teóricas esperadas ($p_{\text{emp}} = 1{,}00$ para Euler Explícito e Implícito, $2{,}00$ para Crank--Nicolson e $4{,}03$ para RK4), comprovando que não há erros de implementação nos esquemas ou na pré-fatoração LU;
     \item \textbf{Simetria de erro nos métodos de 1\textsuperscript{a} ordem e cancelamento em Crank--Nicolson:} os erros de Euler Explícito e Euler Implícito têm praticamente a mesma magnitude em cada passo $h$, porém sinais opostos no termo líder $\pm \frac{1}{2}h^2 A^2 \mathbf{x}$ (o método explícito subestima e o implícito superestima o decaimento rápido do \textit{hub}, como ilustra o destaque do painel a), explicando por que a média entre ambos em Crank--Nicolson reduz o erro em cerca de duas ordens de grandeza já em $h = 0{,}5\text{ ms}$;
     \item \textbf{Piso de precisão de máquina IEEE 754 \texttt{float64}:} por convergir à quarta potência do passo, o RK4 atinge $E_\infty = 4{,}72 \times 10^{-16}$ em $h = 2{,}5\,\mu\text{s}$ ($K = 4.000$), alcançando o limite de arredondamento em dupla precisão ($\sim 10^{-15}$), ponto a partir do qual o erro de truncamento torna-se inferior ao erro de aritmética finita.
+\end{itemize}
+
+\subsection{Comparativo de Estabilidade, Erro e Custo Computacional em $N = 120$ (Objetivo c)}
+
+Na sub-rede principal ($N = 120$, $\lambda_1 = -3.722{,}86\text{ s}^{-1}$), a presença dos \textit{hubs} \texttt{LPsP} impõe os limites de estabilidade explícita $h_{\text{crit, EE}} = 0{,}537\text{ ms}$ e $h_{\text{crit, RK4}} = 0{,}748\text{ ms}$ (Tabela~\ref{tab:espectral_condicionamento}). Para quantificar o compromisso entre estabilidade, precisão e tempo de processamento, integramos o sistema até $T = 1{,}0\text{ s}$ para sete passos de integração ($h \in \{0{,}25;\allowbreak\, 0{,}50;\allowbreak\, 0{,}60;\allowbreak\, 1{,}00;\allowbreak\, 2{,}50;\allowbreak\, 5{,}00;\allowbreak\, 10{,}00\}\text{ ms}$), partindo da condição inicial normalizada com semente fixa ($\|\mathbf{x}_0\|_2 = 1$). Em cada regime, avaliamos o erro absoluto máximo no transiente rápido ($t_{\text{trans}} = 10\text{ ms}$) e no horizonte lento ($T = 1{,}0\text{ s}$), o fator de amplificação modal $|R(h\lambda_1)|$ no autovalor dominante e o ganho de aceleração da pré-fatoração $LU$ \cite{burden2016,hairer1996}:
+\begin{equation}
+    E_\infty(t) = \|\mathbf{x}_k - e^{At}\mathbf{x}_0\|_\infty, \qquad
+    |R(h\lambda_1)|, \qquad
+    \text{Speedup}_{LU} = \frac{t_{\text{solve}}}{t_{LU}}.
+    \label{eq:metricas_bench_p4}
+\end{equation}
+
+A Tabela~\ref{tab:estabilidade_custo} reúne os erros globais e os tempos medianos de CPU obtidos nos dois modos de resolução implícita (\texttt{np.linalg.solve} vs.\ pré-fatoração $LU$), confirmando ainda diferença numérica nula ($0{,}00 \times 10^0$) entre ambos.
+
+\begin{table}[H]
+\centering
+\caption{Estabilidade, erro global $E_\infty$ (em $t_{\text{trans}} = 10\text{ ms}$ e $T = 1{,}0\text{ s}$), tempo de CPU em $T = 1{,}0\text{ s}$ e aceleração por pré-fatoração $LU$ na sub-rede principal ($N = 120$, $\lambda_1 = -3.722{,}86\text{ s}^{-1}$).}
+\label{tab:estabilidade_custo}
+\small
+\setlength{\tabcolsep}{2.4pt}
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}rrccccccrrrrrrcc@{}}
+\toprule
+ & & \multicolumn{4}{c}{\textbf{$E_\infty(10\text{ ms})$}} & \multicolumn{2}{c}{\textbf{$E_\infty(1{,}0\text{ s})$}} & \multicolumn{6}{c}{\textbf{Tempo de CPU em $T = 1{,}0\text{ s}$ (ms)}} & \multicolumn{2}{c}{\textbf{Speedup $LU$}} \\
+\cmidrule(lr){3-6} \cmidrule(lr){7-8} \cmidrule(lr){9-14} \cmidrule(l){15-16}
+\textbf{$h$ (ms)} & \textbf{$K$} & \textbf{EE} & \textbf{RK4} & \textbf{EI} & \textbf{CN} & \textbf{EI} & \textbf{CN} & \textbf{EE} & \textbf{RK4} & \textbf{EI \texttt{solve}} & \textbf{EI $LU$} & \textbf{CN \texttt{solve}} & \textbf{CN $LU$} & \textbf{EI} & \textbf{CN} \\
+\midrule
+$0{,}25$ & $4.000$ & $2{,}36\times 10^{-4}$ & $5{,}65\times 10^{-9}$ & $2{,}41\times 10^{-4}$ & $3{,}07\times 10^{-6}$ & $4{,}08\times 10^{-6}$ & $1{,}71\times 10^{-10}$ & $87{,}95$ & $207{,}72$ & $1.917{,}84$ & $153{,}91$ & $1.970{,}09$ & $202{,}66$ & $\mathbf{12{,}5\times}$ & $\mathbf{9{,}7\times}$ \\
+$0{,}50$ & $2.000$ & $8{,}61\times 10^{-4}$ & $1{,}01\times 10^{-7}$ & $4{,}85\times 10^{-4}$ & $1{,}23\times 10^{-5}$ & $8{,}16\times 10^{-6}$ & $6{,}84\times 10^{-10}$ & $45{,}26$ & $102{,}92$ & $1.299{,}68$ & $90{,}88$ & $1.249{,}83$ & $136{,}14$ & $\mathbf{14{,}3\times}$ & $\mathbf{9{,}2\times}$ \\
+$0{,}60$ & $1.667$ & $6{,}01\times 10^{-1}$ (div.) & $2{,}01\times 10^{-7}$ & $5{,}61\times 10^{-4}$ & $1{,}69\times 10^{-5}$ & $9{,}80\times 10^{-6}$ & $9{,}85\times 10^{-10}$ & --- & $123{,}95$ & $867{,}51$ & $63{,}41$ & $858{,}49$ & $84{,}39$ & $\mathbf{13{,}7\times}$ & $\mathbf{10{,}2\times}$ \\
+$1{,}00$ & $1.000$ & \multicolumn{2}{c}{\textbf{Explode ($\to\infty$)}} & $9{,}83\times 10^{-4}$ & $4{,}92\times 10^{-5}$ & $1{,}63\times 10^{-5}$ & $2{,}74\times 10^{-9}$ & --- & --- & $454{,}04$ & $44{,}73$ & $459{,}86$ & $56{,}07$ & $\mathbf{10{,}2\times}$ & $\mathbf{8{,}2\times}$ \\
+$2{,}50$ & $400$   & \multicolumn{2}{c}{\textbf{Explode ($\to\infty$)}} & $2{,}50\times 10^{-3}$ & $6{,}28\times 10^{-3}$ & $4{,}08\times 10^{-5}$ & $1{,}71\times 10^{-8}$ & --- & --- & $176{,}17$ & $17{,}85$ & $187{,}25$ & $23{,}13$ & $\mathbf{9{,}9\times}$ & $\mathbf{8{,}1\times}$ \\
+$5{,}00$ & $200$   & \multicolumn{2}{c}{\textbf{Explode ($\to\infty$)}} & $5{,}06\times 10^{-3}$ & $2{,}58\times 10^{-2}$ & $8{,}15\times 10^{-5}$ & $6{,}84\times 10^{-8}$ & --- & --- & $88{,}65$ & $9{,}16$ & $92{,}18$ & $11{,}60$ & $\mathbf{9{,}7\times}$ & $\mathbf{7{,}9\times}$ \\
+$10{,}00$ & $100$  & \multicolumn{2}{c}{\textbf{Explode ($\to\infty$)}} & $1{,}08\times 10^{-2}$ & $5{,}09\times 10^{-2}$ & $1{,}63\times 10^{-4}$ & $6{,}33\times 10^{-7}$ & --- & --- & $43{,}85$ & $4{,}40$ & $47{,}35$ & $5{,}45$ & $\mathbf{10{,}0\times}$ & $\mathbf{8{,}7\times}$ \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+As Figuras~\ref{fig:estabilidade_explosao} e~\ref{fig:custo_computacional} ilustram, respectivamente, os mecanismos de instabilidade no modo rápido do \textit{hub} \texttt{LPsP} e a curva trabalho-precisão associada à aceleração por fatoração $LU$.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{fig4_stability_explosion_N120.png}
+\caption{Estabilidade absoluta e explosão numérica em $N = 120$. \textbf{(a)} Trajetórias do \textit{hub} \texttt{LPsP} em $h = 1{,}00\text{ ms}$ (e detalhe do regime intermediário $h = 0{,}60\text{ ms}$), contrastando as explosões explícitas com a estabilidade de Euler Implícito e Crank--Nicolson. \textbf{(b)} Fator de amplificação modal $|R(h\lambda_1)|$ em função do passo $h$, destacando os limiares críticos $h_{\text{crit, EE}} = 0{,}537\text{ ms}$ e $h_{\text{crit, RK4}} = 0{,}748\text{ ms}$ e o comportamento assintótico de EI ($|R|\to 0$) e CN ($|R|\to 1$).}
+\label{fig:estabilidade_explosao}
+\small Fonte: elaboração própria.
+\end{figure}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{fig5_computational_cost_N120.png}
+\caption{Desempenho computacional e compromisso trabalho-precisão em $N = 120$ ($T = 1{,}0\text{ s}$). \textbf{(a)} Tempo mediano de CPU em função de $h$, comparando métodos explícitos, resolução implícita via \texttt{solve} ($\mathcal{O}(KN^3)$) e pré-fatoração $LU$ ($\mathcal{O}(N^3 + KN^2)$). \textbf{(b)} Diagrama trabalho-precisão relacionando o erro transiente $E_\infty(10\text{ ms})$ ao tempo total de CPU.}
+\label{fig:custo_computacional}
+\small Fonte: elaboração própria.
+\end{figure}
+
+A análise conjunta da Tabela~\ref{tab:estabilidade_custo} e das Figuras~\ref{fig:estabilidade_explosao} e~\ref{fig:custo_computacional} evidencia três pontos centrais \cite{burden2016,hairer1996}:
+\begin{itemize}
+    \item \textbf{Barreira de estabilidade e modos de explosão:} em $h = 0{,}60\text{ ms}$ ($h_{\text{crit, EE}} < h < h_{\text{crit, RK4}}$), apenas o Euler Explícito diverge ($R_{\text{EE}}(h\lambda_1) = -1{,}234$). Já em $h = 1{,}00\text{ ms}$, tanto o Euler Explícito (explosão oscilatória, $R_{\text{EE}} = -2{,}723$) quanto o RK4 (explosão monotônica, $R_{\text{RK4}} = +3{,}611$) divergem em menos de $4\text{ ms}$, enquanto Euler Implícito e Crank--Nicolson permanecem incondicionalmente estáveis em toda a faixa testada;
+    \item \textbf{Ganho computacional da pré-fatoração $LU$ e passos largos:} fatorar $PM = LU$ uma única vez antes do laço temporal acelera o Euler Implícito em até $14{,}3\times$ e o Crank--Nicolson em até $10{,}2\times$, preservando discrepância numérica nula ($0{,}00\times 10^0$). Em $h = 10{,}0\text{ ms}$ ($K = 100$), o Crank--Nicolson pré-fatorado integra todo o horizonte $T = 1{,}0\text{ s}$ em apenas $5{,}45\text{ ms}$ ($18{,}9\times$ mais rápido que o RK4 em $h = 0{,}50\text{ ms}$), mantendo erro final de $6{,}33\times 10^{-7}$;
+    \item \textbf{Contraste entre $A$-estabilidade (Crank--Nicolson) e $L$-estabilidade (Euler Implícito) em passos muito largos:} para $h \le 1{,}0\text{ ms}$, o Crank--Nicolson ($\mathcal{O}(h^2)$) é de $20\times$ a $78\times$ mais preciso que o Euler Implícito no transiente. Contudo, em passos muito largos ($h \ge 2{,}5\text{ ms}$), $R_{\text{CN}}(h\lambda_1) \to -1$ induz oscilações transientes amortecidas nos primeiros $10\text{ ms}$, ao passo que o Euler Implícito ($L$-estável, $R_{\text{EI}} \to 0$) amortece o \textit{hub} imediatamente; ainda assim, no regime lento ($T = 1{,}0\text{ s}$), o Crank--Nicolson volta a ser ordens de grandeza mais exato.
 \end{itemize}
 
 % ======================================================================
