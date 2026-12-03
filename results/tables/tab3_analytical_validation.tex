@@ -1,0 +1,28 @@
+% Tabela gerada automaticamente por scripts/validate_integrators.py
+\begin{table}[H]
+\centering
+\caption{Validação analítica no subsistema reduzido ($N = 20$, $T = 10\,\text{ms}$, $\epsilon = 1{,}0\,\text{s}^{-1}$): erro absoluto máximo $E_\infty(h) = \|\mathbf{x}_K - e^{AT}\mathbf{x}_0\|_\infty$, erro relativo Euclidiano $E_{\text{rel},2}(h)$ e ordem empírica de convergência $p_{\text{emp}}$ obtida via regressão linear log-log.}
+\label{tab:validacao_analitica_N20}
+\footnotesize
+\setlength{\tabcolsep}{3.8pt}
+\begin{tabular}{@{}ccccccccc@{}}
+\toprule
+ & & \multicolumn{2}{c}{\textbf{Par de 1ª Ordem ($\mathcal{O}(h^1)$)}} & \multicolumn{2}{c}{\textbf{Par de Ordem Superior ($\mathcal{O}(h^2)$ vs. $\mathcal{O}(h^4)$)}} & \multicolumn{3}{c}{\textbf{Erro Relativo $E_{\text{rel},2}(h)$}} \\
+\cmidrule(lr){3-4} \cmidrule(lr){5-6} \cmidrule(l){7-9}
+\textbf{Passo $h$ (s)} & \textbf{Passos $K$} & \textbf{Euler Expl. ($E_\infty$)} & \textbf{Euler Impl. ($E_\infty$)} & \textbf{Trapézio / CN ($E_\infty$)} & \textbf{RK4 Expl. ($E_\infty$)} & \textbf{Euler Expl.} & \textbf{Trapézio / CN} & \textbf{RK4 Expl.} \\
+\midrule
+$5,00 \times 10^{-4}$ & 20 & $2,10 \times 10^{-3}$ & $2,11 \times 10^{-3}$ & $4,78 \times 10^{-5}$ & $1,49 \times 10^{-7}$ & $5,05 \times 10^{-3}$ & $1,34 \times 10^{-4}$ & $4,03 \times 10^{-7}$ \\
+$2,50 \times 10^{-4}$ & 40 & $1,05 \times 10^{-3}$ & $1,05 \times 10^{-3}$ & $1,19 \times 10^{-5}$ & $8,71 \times 10^{-9}$ & $2,55 \times 10^{-3}$ & $3,34 \times 10^{-5}$ & $2,35 \times 10^{-8}$ \\
+$1,00 \times 10^{-4}$ & 100 & $4,21 \times 10^{-4}$ & $4,22 \times 10^{-4}$ & $1,91 \times 10^{-6}$ & $2,14 \times 10^{-10}$ & $1,03 \times 10^{-3}$ & $5,35 \times 10^{-6}$ & $5,77 \times 10^{-10}$ \\
+$5,00 \times 10^{-5}$ & 200 & $2,11 \times 10^{-4}$ & $2,11 \times 10^{-4}$ & $4,78 \times 10^{-7}$ & $1,32 \times 10^{-11}$ & $5,15 \times 10^{-4}$ & $1,34 \times 10^{-6}$ & $3,56 \times 10^{-11}$ \\
+$2,50 \times 10^{-5}$ & 400 & $1,05 \times 10^{-4}$ & $1,05 \times 10^{-4}$ & $1,19 \times 10^{-7}$ & $8,18 \times 10^{-13}$ & $2,58 \times 10^{-4}$ & $3,34 \times 10^{-7}$ & $2,21 \times 10^{-12}$ \\
+$1,00 \times 10^{-5}$ & 1000 & $4,22 \times 10^{-5}$ & $4,22 \times 10^{-5}$ & $1,91 \times 10^{-8}$ & $2,08 \times 10^{-14}$ & $1,03 \times 10^{-4}$ & $5,35 \times 10^{-8}$ & $5,62 \times 10^{-14}$ \\
+$5,00 \times 10^{-6}$ & 2000 & $2,11 \times 10^{-5}$ & $2,11 \times 10^{-5}$ & $4,78 \times 10^{-9}$ & $1,33 \times 10^{-15}$ & $5,16 \times 10^{-5}$ & $1,34 \times 10^{-8}$ & $3,51 \times 10^{-15}$ \\
+$2,50 \times 10^{-6}$ & 4000 & $1,05 \times 10^{-5}$ & $1,05 \times 10^{-5}$ & $1,19 \times 10^{-9}$ & $4,72 \times 10^{-16}$ & $2,58 \times 10^{-5}$ & $3,34 \times 10^{-9}$ & $1,22 \times 10^{-15}$ \\
+\midrule
+\textbf{Ordem teórica $p_{\text{teo}}$} & --- & $1{,}00$ & $1{,}00$ & $2{,}00$ & $4{,}00$ & $1{,}00$ & $2{,}00$ & $4{,}00$ \\
+\textbf{Ordem empírica $p_{\text{emp}}$} & --- & $\mathbf{1,00}$ & $\mathbf{1,00}$ & $\mathbf{2,00}$ & $\mathbf{4,03}^*$ & $\mathbf{1,00}$ & $\mathbf{2,00}$ & $\mathbf{4,03}^*$ \\
+\bottomrule
+\multicolumn{9}{@{}l}{\scriptsize $^*$Regressão log-log do RK4 calculada para $E_\infty(h) > 5 \times 10^{-15}$ (antes do patamar de precisão de máquina IEEE 754 \texttt{float64}).}\\
+\end{tabular}
+\end{table}
