@@ -27,3 +27,4 @@ venv/
 *.synctex.gz
 *.fdb_latexmk
 *.fls
+report/main.pdf
