@@ -164,7 +164,29 @@ Por fim, pela teoria de estabilidade absoluta de Dahlquist \cite{hairer1996,burd
 \end{equation}
 
 \subsection{Métodos Numéricos de Integração (Explícitos e Implícitos)}
-\textit{[Seção reservada para as Partes~3 e~4: formulação de Euler Explícito, RK4, Euler Implícito e Crank--Nicolson, e resolução dos sistemas lineares implícitos.]}
+
+Para integrar numericamente o PVI $\frac{d\mathbf{x}}{dt} = A\mathbf{x}$ no intervalo $[0, T]$, discretiza-se o tempo em uma malha uniforme $t_k = k h$ ($k = 0, 1, \dots, K$), com passo $h = T / K$, buscando aproximações $\mathbf{x}_k \approx \mathbf{x}(t_k)$ \cite{burden2016,hairer1996}. Neste estudo, analisam-se dois pares contrastantes de métodos (explícito versus implícito), cujo comportamento no problema linear é caracterizado pelo fator de amplificação $R(z)$ aplicado a $z = h\lambda$:
+
+\begin{itemize}
+    \item \textbf{Par de 1\textsuperscript{a} ordem ($\mathcal{O}(h)$):}
+    \begin{itemize}
+        \item \textit{Euler Explícito:} utiliza a derivada no início do intervalo, $\mathbf{x}_{k+1} = \mathbf{x}_k + h A \mathbf{x}_k = (I + hA)\mathbf{x}_k$, com fator de amplificação $R_{\text{EE}}(z) = 1 + z$. Por ser condicionalmente estável ($|1 + z| \le 1$), exige passo restrito por $h < h_{\text{crit, EE}}$ \cite{burden2016}.
+        \item \textit{Euler Implícito:} avalia a derivada no estado futuro, $\mathbf{x}_{k+1} = \mathbf{x}_k + h A \mathbf{x}_{k+1} \iff (I - hA)\mathbf{x}_{k+1} = \mathbf{x}_k$, exigindo a resolução de um sistema linear por passo. Seu fator $R_{\text{EI}}(z) = \frac{1}{1 - z}$ satisfaz $|R_{\text{EI}}(z)| < 1$ para todo $\operatorname{Re}(z) < 0$ ($A$-estável) e $\lim_{\operatorname{Re}(z)\to -\infty} R_{\text{EI}}(z) = 0$ ($L$-estável), amortecendo modos rígidos sem restrição de passo \cite{hairer1996}.
+    \end{itemize}
+    \item \textbf{Par de ordem superior:}
+    \begin{itemize}
+        \item \textit{Trapézio Implícito (Crank--Nicolson, 2\textsuperscript{a} ordem, $\mathcal{O}(h^2)$):} toma a média das inclinações nos extremos do passo, $\mathbf{x}_{k+1} = \mathbf{x}_k + \frac{h}{2}A(\mathbf{x}_k + \mathbf{x}_{k+1})$, o que equivale ao sistema $\left(I - \frac{h}{2}A\right)\mathbf{x}_{k+1} = \left(I + \frac{h}{2}A\right)\mathbf{x}_k$, com $R_{\text{CN}}(z) = \frac{1 + z/2}{1 - z/2}$ ($A$-estável) \cite{hairer1996}. Ao combinar os métodos de Euler Explícito e Implícito, os termos dominantes de erro local de truncamento $\pm \frac{1}{2}h^2 A^2 \mathbf{x}$ cancelam-se entre si, elevando a convergência para $\mathcal{O}(h^2)$ \cite{burden2016}.
+        \item \textit{Runge--Kutta Clássico de 4\textsuperscript{a} Ordem (RK4 Explícito, $\mathcal{O}(h^4)$):} realiza quatro avaliações explícitas de $A\mathbf{x}$ por passo:
+        \begin{equation}
+            \begin{aligned}
+                \mathbf{k}_1 &= A\mathbf{x}_k, & \mathbf{k}_2 &= A\!\left(\mathbf{x}_k + \frac{h}{2}\mathbf{k}_1\right), &
+                \mathbf{k}_3 &= A\!\left(\mathbf{x}_k + \frac{h}{2}\mathbf{k}_2\right), & \mathbf{k}_4 &= A(\mathbf{x}_k + h\mathbf{k}_3),
+            \end{aligned}
+            \label{eq:rk4_estagios}
+        \end{equation}
+        atualizando $\mathbf{x}_{k+1} = \mathbf{x}_k + \frac{h}{6}(\mathbf{k}_1 + 2\mathbf{k}_2 + 2\mathbf{k}_3 + \mathbf{k}_4)$, com $R_{\text{RK4}}(z) = 1 + z + \frac{z^2}{2} + \frac{z^3}{6} + \frac{z^4}{24}$ \cite{burden2016,hairer1996}. Embora alcance alta precisão com passos moderados, sua região de estabilidade permanece limitada.
+    \end{itemize}
+\end{itemize}
 
 % ======================================================================
 % 4. IMPLEMENTAÇÃO COMPUTACIONAL
@@ -181,6 +203,8 @@ Na etapa de extração de dados (\texttt{src/connectome.py}), utilizamos a bibli
 \end{enumerate}
 
 Na etapa de análise espectral (\texttt{src/spectral.py}), a matriz $A = -\epsilon I - D_{\text{in}} + W$ (com $\epsilon = 1{,}0\text{ s}^{-1}$) foi construída diretamente com operações matriciais do \texttt{NumPy}. Os autovalores $\lambda_k$, os valores singulares $\sigma_k$ e o número de condicionamento $\kappa_2(A)$ foram calculados via \texttt{numpy.linalg.eigvals}, \texttt{numpy.linalg.svd} e \texttt{numpy.linalg.cond}, a partir dos quais obtivemos a razão de rigidez $S(A)$ e os passos críticos $h_{\text{crit}}$ da Equação~\eqref{eq:h_crit}.
+
+Para a integração temporal (\texttt{src/integrators.py} e \texttt{scripts/validate\_\allowbreak integrators.py}), os quatro integradores (Euler Explícito, RK4, Euler Implícito e Trapézio/Crank--Nicolson) foram implementados do zero em \texttt{Python}. Nos esquemas implícitos, como a matriz $M = I - \gamma h A$ (com $\gamma = 1$ no Euler Implícito e $\gamma = 1/2$ em Crank--Nicolson) permanece constante para passo $h$ fixo, pré-fatoramos $PM = LU$ uma única vez fora do laço temporal com \texttt{scipy.linalg.\allowbreak lu\_factor}, resolvendo apenas substituições triangulares em $\mathcal{O}(N^2)$ a cada passo via \texttt{scipy.linalg.\allowbreak lu\_solve}, com verificação direta frente a \texttt{numpy.linalg.solve}. A solução analítica de referência $\mathbf{x}_{\text{exato}}(t) = e^{At}\mathbf{x}_0$ foi obtida por aproximação de Padé via \texttt{scipy.linalg.expm}.
 
 % ======================================================================
 % 5. EXPERIMENTOS NUMÉRICOS
@@ -270,6 +294,63 @@ Os resultados da Tabela~\ref{tab:espectral_condicionamento} e da Figura~\ref{fig
     \item \textbf{Autovalores complexos e condicionamento $\kappa_2(A)$:} a presença de ciclos recorrentes entre os neurônios de bússola (\texttt{EPG}, \texttt{PEN} e $\Delta 7$) produz $35$ pares de autovalores complexos conjugados (com parte imaginária de até $56{,}73\text{ rad/s}$). Além disso, como as conexões sinápticas são direcionadas ($A \neq A^T$), o menor valor singular cai para $\sigma_{\min} = 0{,}4614$, elevando o número de condicionamento para $\kappa_2(A) = 8.159{,}90$ (mais que o dobro da razão de rigidez $S$);
     \item \textbf{Restrição severa ao passo dos métodos explícitos:} por causa do autovalor rápido $\lambda_1 = -3.722{,}86\text{ s}^{-1}$ imposto pelo \textit{hub} \texttt{LPsP}, o método de Euler Explícito exige passo $h < 0{,}537\text{ ms}$ ($0{,}000537\text{ s}$) e o método RK4 exige $h < 0{,}748\text{ ms}$ ($0{,}000748\text{ s}$), mesmo que a dinâmica lenta da rede evolua na escala de $1\text{ s}$.
 \end{enumerate}
+
+\subsection{Validação Analítica com Exponencial de Matriz em $N = 20$ (Objetivo d)}
+
+Para validar a correção e a ordem de convergência dos quatro integradores implementados antes dos experimentos em larga escala, utilizamos o subsistema reduzido ($N = 20$) no horizonte transiente $T = 10\text{ ms} = 0{,}01\text{ s}$, partindo de uma condição inicial positiva normalizada ($\|\mathbf{x}_0\|_2 = 1$, gerada com semente fixa). Como o limite de estabilidade explícita desse subsistema é $h_{\text{crit, EE}} = 1{,}497\text{ ms}$ (Tabela~\ref{tab:espectral_condicionamento}), selecionamos oito passos estáveis $h \in [2{,}5\times 10^{-6},\, 5{,}0\times 10^{-4}]\text{ s}$, garantindo que todos os métodos permaneçam dentro da região de estabilidade absoluta. Em cada passo $h$, avaliamos o erro absoluto global máximo em $t = T$ contra a exponencial de matriz e estimamos a ordem empírica de convergência $p_{\text{emp}}$ por regressão linear em escala $\log_{10}$--$\log_{10}$:
+\begin{equation}
+    E_\infty(h) = \|\mathbf{x}_K - e^{AT}\mathbf{x}_0\|_\infty = \max_{1 \le i \le N} |(\mathbf{x}_K)_i - (\mathbf{x}_{\text{exato}}(T))_i|, \quad
+    p_{\text{emp}} = \frac{\operatorname{Cov}(\log_{10} h, \log_{10} E_\infty)}{\operatorname{Var}(\log_{10} h)}.
+    \label{eq:erro_ordem_conv}
+\end{equation}
+
+A Tabela~\ref{tab:validacao_analitica} reúne os erros globais $E_\infty(h)$ medidos nos oito passos testados e compara as ordens empíricas obtidas com os valores teóricos esperados. Além disso, confirmou-se equivalência numérica exata entre a pré-fatoração \texttt{lu\_factor}/\texttt{lu\_solve} e a chamada direta a \texttt{numpy.linalg.solve} (diferença máxima de $0{,}00$ em \texttt{float64}).
+
+\begin{table}[H]
+\centering
+\caption{Validação analítica dos integradores no subsistema reduzido ($N = 20$, $T = 10\text{ ms} = 0{,}01\text{ s}$, $\epsilon = 1{,}0\text{ s}^{-1}$): erro absoluto máximo $E_\infty(h)$ e ordem empírica de convergência $p_{\text{emp}}$.}
+\label{tab:validacao_analitica}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{@{}ccccccc@{}}
+\toprule
+ & & & \multicolumn{2}{c}{\textbf{Par de 1\textsuperscript{a} Ordem ($\mathcal{O}(h)$)}} & \multicolumn{2}{c}{\textbf{Par de Ordem Superior ($\mathcal{O}(h^2)$ vs. $\mathcal{O}(h^4)$)}} \\
+\cmidrule(lr){4-5} \cmidrule(l){6-7}
+\textbf{Passo $h$ (s)} & \textbf{Passo $h$ (ms)} & \textbf{Passos $K = T/h$} & \textbf{Euler Expl. ($E_\infty$)} & \textbf{Euler Impl. ($E_\infty$)} & \textbf{Trapézio / CN ($E_\infty$)} & \textbf{RK4 Expl. ($E_\infty$)} \\
+\midrule
+$5{,}00 \times 10^{-4}$ & $0{,}5000$ & $20$    & $2{,}10 \times 10^{-3}$ & $2{,}11 \times 10^{-3}$ & $4{,}78 \times 10^{-5}$ & $1{,}49 \times 10^{-7}$ \\
+$2{,}50 \times 10^{-4}$ & $0{,}2500$ & $40$    & $1{,}05 \times 10^{-3}$ & $1{,}05 \times 10^{-3}$ & $1{,}19 \times 10^{-5}$ & $8{,}71 \times 10^{-9}$ \\
+$1{,}00 \times 10^{-4}$ & $0{,}1000$ & $100$   & $4{,}21 \times 10^{-4}$ & $4{,}22 \times 10^{-4}$ & $1{,}91 \times 10^{-6}$ & $2{,}14 \times 10^{-10}$ \\
+$5{,}00 \times 10^{-5}$ & $0{,}0500$ & $200$   & $2{,}11 \times 10^{-4}$ & $2{,}11 \times 10^{-4}$ & $4{,}78 \times 10^{-7}$ & $1{,}32 \times 10^{-11}$ \\
+$2{,}50 \times 10^{-5}$ & $0{,}0250$ & $400$   & $1{,}05 \times 10^{-4}$ & $1{,}05 \times 10^{-4}$ & $1{,}19 \times 10^{-7}$ & $8{,}18 \times 10^{-13}$ \\
+$1{,}00 \times 10^{-5}$ & $0{,}0100$ & $1.000$ & $4{,}22 \times 10^{-5}$ & $4{,}22 \times 10^{-5}$ & $1{,}91 \times 10^{-8}$ & $2{,}08 \times 10^{-14}$ \\
+$5{,}00 \times 10^{-6}$ & $0{,}0050$ & $2.000$ & $2{,}11 \times 10^{-5}$ & $2{,}11 \times 10^{-5}$ & $4{,}78 \times 10^{-9}$ & $1{,}33 \times 10^{-15}$ \\
+$2{,}50 \times 10^{-6}$ & $0{,}0025$ & $4.000$ & $1{,}05 \times 10^{-5}$ & $1{,}05 \times 10^{-5}$ & $1{,}19 \times 10^{-9}$ & $4{,}72 \times 10^{-16}$ \\
+\midrule
+\textbf{Ordem empírica $p_{\text{emp}}$} & --- & --- & $\mathbf{1{,}00}$ & $\mathbf{1{,}00}$ & $\mathbf{2{,}00}$ & $\mathbf{4{,}03}^*$ \\
+\textbf{Ordem teórica $p_{\text{teo}}$} & --- & --- & $1$ & $1$ & $2$ & $4$ \\
+\bottomrule
+\multicolumn{7}{@{}l}{\scriptsize $^*$Regressão $\log$--$\log$ do RK4 calculada na faixa assintótica ($E_\infty(h) > 5 \times 10^{-15}$), antes do piso de precisão de máquina \texttt{float64}.}\\
+\end{tabular}%
+}
+\end{table}
+
+A Figura~\ref{fig:validacao_analitica} apresenta visualmente tanto a fidelidade temporal das trajetórias em relação a $e^{At}\mathbf{x}_0$ quanto as retas de convergência em escala logarítmica.
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{fig3_analytical_validation_N20.png}
+\caption{Validação analítica no subsistema $N = 20$ até $T = 10\text{ ms}$. \textbf{(a)} Comparação das trajetórias temporais com a solução exata $e^{At}\mathbf{x}_0$ em $h = 0{,}25\text{ ms}$, com detalhe para o decaimento rápido do \textit{hub} \texttt{LPsP} em $h = 0{,}50\text{ ms}$. \textbf{(b)} Curvas de convergência em escala $\log$--$\log$ para $E_\infty(h)$ versus o passo $h$, confirmando as inclinações teóricas $p \in \{1, 2, 4\}$ e o patamar de arredondamento IEEE 754 \texttt{float64}.}
+\label{fig:validacao_analitica}
+\small Fonte: elaboração própria.
+\end{figure}
+
+Os resultados da Tabela~\ref{tab:validacao_analitica} e da Figura~\ref{fig:validacao_analitica} permitem três conclusões principais para a validação do código:
+\begin{itemize}
+    \item \textbf{Confirmação exata das ordens de convergência ($1, 1, 2, 4$):} na região assintótica, as inclinações empíricas ajustam-se com precisão às ordens teóricas esperadas ($p_{\text{emp}} = 1{,}00$ para Euler Explícito e Implícito, $2{,}00$ para Crank--Nicolson e $4{,}03$ para RK4), comprovando que não há erros de implementação nos esquemas ou na pré-fatoração LU;
+    \item \textbf{Simetria de erro nos métodos de 1\textsuperscript{a} ordem e cancelamento em Crank--Nicolson:} os erros de Euler Explícito e Euler Implícito têm praticamente a mesma magnitude em cada passo $h$, porém sinais opostos no termo líder $\pm \frac{1}{2}h^2 A^2 \mathbf{x}$ (o método explícito subestima e o implícito superestima o decaimento rápido do \textit{hub}, como ilustra o destaque do painel a), explicando por que a média entre ambos em Crank--Nicolson reduz o erro em cerca de duas ordens de grandeza já em $h = 0{,}5\text{ ms}$;
+    \item \textbf{Piso de precisão de máquina IEEE 754 \texttt{float64}:} por convergir à quarta potência do passo, o RK4 atinge $E_\infty = 4{,}72 \times 10^{-16}$ em $h = 2{,}5\,\mu\text{s}$ ($K = 4.000$), alcançando o limite de arredondamento em dupla precisão ($\sim 10^{-15}$), ponto a partir do qual o erro de truncamento torna-se inferior ao erro de aritmética finita.
+\end{itemize}
 
 % ======================================================================
 % SEÇÕES SUBSEQUENTES (RESERVADAS PARA AS PARTES 3 A 5)
