@@ -1,0 +1,31 @@
+% Tabela gerada automaticamente por scripts/erdos_renyi_control.py
+\begin{table}[H]
+\centering
+\caption{Comparação estrutural, espectral, de condicionamento e estabilidade explícita entre o conectoma real da \textit{Drosophila melanogaster} (\textit{Protocerebral Bridge}, $N = 120$) e dois modelos nulos sintéticos Erd\H{o}s--R\'enyi de densidade e soma sináptica idênticas ($M = 7.392$ conexões direcionadas, $\sum W_{ij} = 109.886$, $\bar{w} = 14{,}87$, $\epsilon = 1{,}0\,\mathrm{s}^{-1}$; média $\pm$ desvio-padrão amostral sobre 10 realizações, \texttt{seeds} 100--109).}
+\label{tab:erdos_renyi_controle}
+\scriptsize
+\setlength{\tabcolsep}{3.6pt}
+\begin{tabular}{@{}lcccc@{}}
+\toprule
+\textbf{Métrica Estrutural / Numérica} & \textbf{Conectoma Real (PB)} & \textbf{ER Pesos Embaralhados} & \textbf{ER Peso Uniforme} & \textbf{Contraste (Real vs. ER)} \\
+\midrule
+Conexões ativas $M$ / Soma sináptica $\sum W_{ij}$ & $7.392$ / $109.886$ & $7.392$ / $109.886$ & $7.392$ / $109.886$ & Conservados ($\bar{w}=14{,}87$) \\
+Grau de entrada mínimo $d_{\min}$ (sinapses) & $13{,}0$ & $545{,}8 \pm 35{,}7$ & $716{,}5 \pm 36{,}9$ & $\uparrow\,55{,}12\times$ \\
+Grau de entrada médio $\bar{d}$ (sinapses) & $915{,}72$ & $915{,}72$ & $915{,}72$ & $1{,}00\times$ (idêntico) \\
+Grau de entrada máximo $d_{\max}$ (sinapses) & $3708{,}0$ & $1381{,}6 \pm 78{,}3$ & $1120{,}9 \pm 31{,}5$ & $\downarrow\,3{,}31\times$ \\
+Disparidade de graus $d_{\max} / d_{\min}$ & $285{,}23$ & $2{,}54 \pm 0{,}22$ & $1{,}57 \pm 0{,}11$ & $\mathbf{\downarrow\,181{,}76\times}$ ($\downarrow\,112{,}23\times$ shuf.) \\
+Modo mais rápido $\max_k |\mathrm{Re}(\lambda_k)|$ ($\mathrm{s}^{-1}$) & $3722{,}86$ & $1393{,}66 \pm 73{,}72$ & $1128{,}98 \pm 33{,}83$ & $\downarrow\,3{,}30\times$ \\
+Modo mais lento $\min_k |\mathrm{Re}(\lambda_k)|$ ($\mathrm{s}^{-1}$) & $1{,}0000$ & $1{,}0000$ & $1{,}0000$ & $1{,}00\times$ (idêntico) \\
+Razão de rigidez $S(A)$ & \textbf{$3722{,}86$} & $1393{,}66 \pm 73{,}72$ & $1128{,}98 \pm 33{,}83$ & $\mathbf{\downarrow\,3{,}30\times}$ ($\downarrow\,2{,}67\times$ shuf.) \\
+Menor valor singular $\sigma_{\min}(A)$ & $0{,}4614$ & $0{,}9729 \pm 0{,}0037$ & $0{,}9916 \pm 0{,}0011$ & $\uparrow\,2{,}15\times$ \\
+Maior valor singular $\sigma_{\max}(A)$ & $3764{,}76$ & $1447{,}30 \pm 68{,}82$ & $1151{,}20 \pm 27{,}71$ & $\downarrow\,3{,}27\times$ \\
+Número de condicionamento $\kappa_2(A)$ & \textbf{$8159{,}90$} & $1487{,}79 \pm 74{,}39$ & $1160{,}99 \pm 28{,}10$ & $\mathbf{\downarrow\,7{,}03\times}$ ($\downarrow\,5{,}48\times$ shuf.) \\
+Não-normalidade $\|[A, A^T]\|_F / \|A\|_F^2$ & $0{,}02587$ & $0{,}00708 \pm 0{,}00056$ & $0{,}00226 \pm 0{,}00012$ & $\downarrow\,11{,}47\times$ \\
+Passo crítico Euler Explícito $h_{\text{crit, EE}}$ (ms) & \textbf{$0{,}5372$} & $1{,}4387 \pm 0{,}0767$ & $1{,}7729 \pm 0{,}0530$ & $\mathbf{\uparrow\,3{,}30\times}$ ($\uparrow\,2{,}68\times$ shuf.) \\
+Passo crítico RK4 Explícito $h_{\text{crit, RK4}}$ (ms) & $0{,}7482$ & $2{,}0036 \pm 0{,}1068$ & $2{,}4691 \pm 0{,}0738$ & $\mathbf{\uparrow\,3{,}30\times}$ ($\uparrow\,2{,}68\times$ shuf.) \\
+Amplificação EE em $h=1{,}00\,\text{ms}$, $|R_{\text{EE}}(h\lambda_1)|$ & $2{,}7229$ & $0{,}3937 \pm 0{,}0737$ & $0{,}1290 \pm 0{,}0337$ & $\downarrow\,21{,}10\times$ \\
+Erro global EE em $h=1{,}00\,\text{ms}$ ($t=15\,\text{ms}$), $E_\infty$ & $5{,}68 \times 10^{4}$ (\textbf{Explode}) & $1{,}28 \times 10^{-5}$ (Estável) & $1{,}63 \times 10^{-6}$ (Estável) & $\mathbf{10/10}$ estáveis \\
+\bottomrule
+\multicolumn{5}{@{}l}{\scriptsize Nota: $G_{\text{ER-shuf}}$ preserva exatamente o histograma empírico dos 7.392 pesos reais destruindo os hubs; $G_{\text{ER-unif}}$ substitui todos os pesos por $\bar{w} = 14{,}87$.}\\
+\end{tabular}
+\end{table}

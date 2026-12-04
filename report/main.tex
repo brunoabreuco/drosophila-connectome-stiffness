@@ -208,6 +208,8 @@ Para a integração temporal (\texttt{src/integrators.py} e \texttt{scripts/vali
 
 Na etapa de avaliação de estabilidade e desempenho (\texttt{src/benchmarks.py} e \texttt{scripts/\allowbreak benchmark\_\allowbreak stability.py}), comparamos os métodos explícitos e implícitos na sub-rede principal ($N = 120$) ao longo de múltiplos passos $h$, aferindo o tempo de execução de CPU como a mediana de $15$ repetições via \texttt{time.perf\_counter()} após aquecimento (com $5$ a $7$ repetições no modo lento sem cache para $K \ge 1.000$). Para os esquemas implícitos, confrontamos diretamente a resolução do sistema $(I - \gamma h A)\mathbf{x}_{k+1} = \mathbf{b}_k$ a cada iteração via \texttt{numpy.linalg.solve} ($\mathcal{O}(KN^3)$) com a pré-fatoração única $PM = LU$ antes do laço temporal via \texttt{scipy.linalg.\allowbreak lu\_factor} e \texttt{lu\_solve} ($\mathcal{O}(N^3 + KN^2)$).
 
+Por fim, na etapa de controle sintético (\texttt{src/\allowbreak erdos\_\allowbreak renyi.py} e \texttt{scripts/\allowbreak erdos\_\allowbreak renyi\_\allowbreak control.py}), geramos $10$ realizações independentes (\texttt{seeds} $100$ a $109$) de dois grafos aleatórios direcionados do tipo Erd\H{o}s--Rényi ($G_{\text{ER-shuf}}$ e $G_{\text{ER-unif}}$) conservando exatamente $N = 120$ neurônios, diagonal nula, $M = 7.392$ conexões ativas e soma sináptica total igual a $109.886$. Para cada realização, executamos o mesmo fluxo de análise espectral, SVD e integração com Euler Explícito em $h = 1{,}00\text{ ms}$, agregando média e desvio-padrão amostral sobre as $10$ amostras.
+
 % ======================================================================
 % 5. EXPERIMENTOS NUMÉRICOS
 % ======================================================================
@@ -416,14 +418,79 @@ A análise conjunta da Tabela~\ref{tab:estabilidade_custo} e das Figuras~\ref{fi
     \item \textbf{Contraste entre $A$-estabilidade (Crank--Nicolson) e $L$-estabilidade (Euler Implícito) em passos muito largos:} para $h \le 1{,}0\text{ ms}$, o Crank--Nicolson ($\mathcal{O}(h^2)$) é de $20\times$ a $78\times$ mais preciso que o Euler Implícito no transiente. Contudo, em passos muito largos ($h \ge 2{,}5\text{ ms}$), $R_{\text{CN}}(h\lambda_1) \to -1$ induz oscilações transientes amortecidas nos primeiros $10\text{ ms}$, ao passo que o Euler Implícito ($L$-estável, $R_{\text{EI}} \to 0$) amortece o \textit{hub} imediatamente; ainda assim, no regime lento ($T = 1{,}0\text{ s}$), o Crank--Nicolson volta a ser ordens de grandeza mais exato.
 \end{itemize}
 
+\subsection{Comparação com Rede Sintética de Controle Erd\H{o}s--Rényi (Objetivo e)}
+
+Para isolar se a rigidez numérica observada em $N = 120$ decorre apenas do número total de conexões e sinapses ou da organização topológica em \textit{hubs} biológicos, comparamos o conectoma real da região \texttt{PB} com dois modelos nulos direcionados do tipo Erd\H{o}s--Rényi que preservam exatamente $N = 120$, diagonal nula ($W_{ii} = 0$), $M = 7.392$ conexões ativas e soma sináptica total $\sum_{i,j} W_{ij} = 109.886$ (mantendo o grau médio idêntico, $\bar{d} = 915{,}72$). No controle \textbf{ER Pesos Embaralhados} ($G_{\text{ER-shuf}}$), sorteiam-se $7.392$ pares direcionados distintos ao acaso e permutam-se aleatoriamente os pesos reais sobre essas arestas, preservando a distribuição empírica de pesos mas destruindo os \textit{hubs}. Já no controle \textbf{ER Peso Uniforme} ($G_{\text{ER-unif}}$), todas as $7.392$ arestas aleatórias recebem o peso constante médio $\bar{w} = 109.886 / 7.392 \approx 14{,}87$, removendo simultaneamente os \textit{hubs} e a variância individual dos pesos. Cada modelo foi avaliado em $10$ sementes aleatórias (\texttt{100} a \texttt{109}), reportando-se média $\pm$ desvio-padrão amostral na Tabela~\ref{tab:erdos_renyi_controle}.
+
+\begin{table}[H]
+\centering
+\caption{Comparação entre o conectoma real (\texttt{PB}, $N = 120$) e os controles sintéticos Erd\H{o}s--Rényi ($G_{\text{ER-shuf}}$ e $G_{\text{ER-unif}}$, média $\pm$ desvio-padrão sobre $10$ sementes, preservando $M = 7.392$ arestas e $\sum W_{ij} = 109.886$, $\epsilon = 1{,}0\text{ s}^{-1}$).}
+\label{tab:erdos_renyi_controle}
+\small
+\resizebox{\textwidth}{!}{%
+\begin{tabular}{llrrr}
+\toprule
+\textbf{Métrica Estrutural / Numérica} & \textbf{Cálculo / Expressão} & \textbf{Conectoma Real (PB)} & \textbf{$G_{\text{ER-shuf}}$ (10 seeds)} & \textbf{$G_{\text{ER-unif}}$ (10 seeds)} \\
+\midrule
+Grau de entrada mínimo & $d_{\min} = \min_i \sum_j W_{ij}$ & $13{,}0$ & $545{,}8 \pm 35{,}7$ & $716{,}5 \pm 36{,}9$ \\
+Grau de entrada médio & $\bar{d} = \frac{1}{N}\sum_{i=1}^N d_i$ & $915{,}72$ & $915{,}72$ & $915{,}72$ \\
+Grau de entrada máximo & $d_{\max} = \max_i \sum_j W_{ij}$ & $3.708{,}0$ & $1.381{,}6 \pm 78{,}3$ & $1.120{,}9 \pm 31{,}5$ \\
+Disparidade de graus & $d_{\max} / d_{\min}$ & $285{,}23$ & $2{,}54 \pm 0{,}22$ & $1{,}57 \pm 0{,}11$ \\
+Razão de rigidez $S(A)$ & $\max_k |\operatorname{Re}(\lambda_k)| / \min_k |\operatorname{Re}(\lambda_k)|$ & $\mathbf{3.722{,}86}$ & $1.393{,}66 \pm 73{,}72$ & $1.128{,}98 \pm 33{,}83$ \\
+Menor valor singular & $\sigma_{\min}(A) = \sqrt{\lambda_{\min}(A^T A)}$ & $0{,}4614$ & $0{,}9729 \pm 0{,}0037$ & $0{,}9916 \pm 0{,}0011$ \\
+Condicionamento $\kappa_2(A)$ & $\sigma_{\max}(A) / \sigma_{\min}(A)$ & $\mathbf{8.159{,}90}$ & $1.487{,}79 \pm 74{,}39$ & $1.160{,}99 \pm 28{,}10$ \\
+Passo crítico Euler Expl. & $h_{\text{crit, EE}} = \min_k (-2\operatorname{Re}(\lambda_k)/|\lambda_k|^2)$ & $\mathbf{0{,}537\text{ ms}}$ & $1{,}439 \pm 0{,}077\text{ ms}$ & $1{,}773 \pm 0{,}053\text{ ms}$ \\
+Passo crítico RK4 Expl. & $h_{\text{crit, RK4}} \approx 2{,}785 / \max_k |\lambda_k|$ & $0{,}748\text{ ms}$ & $2{,}004 \pm 0{,}107\text{ ms}$ & $2{,}469 \pm 0{,}074\text{ ms}$ \\
+Amplificação EE ($h = 1{,}00\text{ ms}$) & $|R_{\text{EE}}(h\lambda_1)| = |1 + h\lambda_1|$ & $2{,}723$ ($>1$) & $0{,}394 \pm 0{,}074$ & $0{,}129 \pm 0{,}034$ \\
+Erro EE ($h = 1{,}00\text{ ms}$, $t = 15\text{ ms}$) & $E_\infty = \|\mathbf{x}_K - e^{At}\mathbf{x}_0\|_\infty$ & $5{,}68\times 10^4$ (\textbf{Explode}) & $1{,}28\times 10^{-5}$ ($10/10$ estáveis) & $1{,}63\times 10^{-6}$ ($10/10$ estáveis) \\
+\bottomrule
+\end{tabular}%
+}
+\end{table}
+
+A Figura~\ref{fig:erdos_renyi_comparacao} sintetiza esse contraste, comparando diretamente $S(A)$ e $\kappa_2(A)$ entre as três redes (painel a) e relacionando a curva ordenada de graus $d_{(k)}$ à fronteira de estabilidade do Euler Explícito em $h = 1{,}00\text{ ms}$ (painel b).
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.98\textwidth]{fig6_erdos_renyi_comparison.png}
+\caption{Comparação entre o conectoma real (\texttt{PB}, $N = 120$) e os controles sintéticos Erd\H{o}s--Rényi ($10$ sementes, $M = 7.392$ arestas e $\sum W_{ij} = 109.886$). \textbf{(a)} Queda na razão de rigidez $S(A)$ ($3{,}30\times$) e no número de condicionamento $\kappa_2(A)$ ($7{,}03\times$) ao remover os \textit{hubs} biológicos e a variância de pesos. \textbf{(b)} Perfil ordenado de graus de entrada $d_{(k)}$ frente ao limiar $d_i \approx 2/h - \epsilon = 1.999$ para $h = 1{,}00\text{ ms}$, acompanhado do inset com a divergência do Euler Explícito na rede real e a estabilidade em todas as $10$ sementes aleatórias.}
+\label{fig:erdos_renyi_comparacao}
+\small Fonte: elaboração própria.
+\end{figure}
+
+O experimento de controle da Tabela~\ref{tab:erdos_renyi_controle} e da Figura~\ref{fig:erdos_renyi_comparacao} estabelece três evidências diretas sobre a origem da rigidez na rede biológica:
+\begin{itemize}
+    \item \textbf{Separação causal entre topologia de \textit{hubs} e variância de pesos:} ao destruir apenas os \textit{hubs} mantendo o histograma exato dos pesos reais ($G_{\text{ER-shuf}}$), a razão de rigidez cai de $3.722{,}86$ para $1.393{,}66$; homogeneizando também os pesos ($G_{\text{ER-unif}}$), cai para $1.128{,}98$ (redução total de $3{,}30\times$). Logo, \textbf{$89{,}8\%$ do excesso de rigidez} do conectoma real provém da concentração de conexões em \textit{hubs}, e apenas $10{,}2\%$ da variância individual dos pesos sinápticos;
+    \item \textbf{Queda acentuada de $7{,}03\times$ no condicionamento $\kappa_2(A)$:} enquanto $S(A)$ cai $3{,}30\times$, o condicionamento despenca de $8.159{,}90$ para $1.487{,}79$ em $G_{\text{ER-shuf}}$ e $1.160{,}99$ em $G_{\text{ER-unif}}$ ($95{,}3\%$ atribuíveis à estrutura de \textit{hubs} e à assimetria direcional). Nos grafos Erd\H{o}s--Rényi, os graus de entrada e saída equilibram-se naturalmente ($d_{\text{in}} \approx d_{\text{out}}$), reduzindo a não-normalidade da matriz e restaurando o menor valor singular de $\sigma_{\min} = 0{,}4614$ para cerca de $0{,}99$;
+    \item \textbf{Verificação empírica em $h = 1{,}00\text{ ms}$:} para esse passo, o critério aproximado de estabilidade do Euler Explícito impõe $d_i \lesssim 2/h - \epsilon = 1.999$ sinapses. Na rede real, apenas os dois mega-\textit{hubs} \texttt{LPsP} ($d_1 = 3.708$ e $d_2 = 3.539$) cruzam esse limiar, mas isso basta para fazer a integração explodir ($|R_{\text{EE}}(h\lambda_1)| = 2{,}723 > 1$, $E_\infty = 5{,}68\times 10^4$ em $t = 15\text{ ms}$). Nas redes Erd\H{o}s--Rényi, o grau máximo fica bem abaixo de $1.999$ e \textbf{$10/10$ sementes} permanecem estáveis com erro entre $10^{-5}$ e $10^{-6}$, ampliando o passo crítico explícito em até $3{,}30\times$.
+\end{itemize}
+
 % ======================================================================
-% SEÇÕES SUBSEQUENTES (RESERVADAS PARA AS PARTES 3 A 5)
+% 6. ANÁLISE E DISCUSSÃO
 % ======================================================================
 \section{Análise e discussão}
-\textit{[Seção a ser preenchida nas Partes~3 a~5 com a discussão integrada dos integradores explícitos e implícitos, validação analítica no subsistema $N=20$ e comparação com a rede sintética Erd\H{o}s--Rényi.]}
 
+Os experimentos realizados permitem traçar uma cadeia causal completa conectando a neuroanatomia do conectoma da \textit{Drosophila melanogaster} \cite{scheffer2020} ao comportamento numérico dos integradores de EDOs \cite{strang1997,hairer1996,burden2016}. Na sub-rede da Ponte Protocerebral ($N = 120$), a forte heterogeneidade topológica --- marcada pelos mega-\textit{hubs} integradores \texttt{LPsP} ($d_{\max} = 3.708$) frente a neurônios periféricos ($d_{\min} = 13$) --- desloca os discos de Gershgorin correspondentes para o extremo esquerdo do plano complexo, gerando modos exponenciais ultrarrápidos ($\lambda_1 = -3.722{,}86\text{ s}^{-1}$) enquanto o modo coletivo mais lento decai na escala basal ($\lambda_{120} = -1{,}00\text{ s}^{-1}$). Essa separação de escalas produz uma razão de rigidez $S(A) = 3.722{,}86$ e, amplificada pela assimetria direcional das sinapses, um condicionamento $\kappa_2(A) = 8.159{,}90$. Como consequência direta da teoria de estabilidade absoluta \cite{burden2016,hairer1996}, métodos explícitos ficam presos a passos submilissegundos ($h < 0{,}537\text{ ms}$ no Euler Explícito e $h < 0{,}748\text{ ms}$ no RK4). O experimento de controle Erd\H{o}s--Rényi confirmou que essa barreira não é um mero efeito do total de sinapses, pois remover os \textit{hubs} mantendo exatamente $M = 7.392$ arestas e $\sum W_{ij} = 109.886$ elimina $89{,}8\%$ do excesso de rigidez e $95{,}3\%$ do excesso de condicionamento, estabilizando todas as simulações explícitas em $h = 1{,}00\text{ ms}$.
+
+Sob o ponto de vista prático da escolha de integradores, os resultados ilustram um compromisso claro entre ordem de convergência, estabilidade absoluta e custo por passo \cite{hairer1996,burden2016}. Abaixo do limiar $h_{\text{crit, RK4}} = 0{,}748\text{ ms}$, o método explícito RK4 ($\mathcal{O}(h^4)$) oferece a melhor precisão para o transiente rápido --- alcançando erro próximo à precisão de máquina em $N = 20$ e $E_\infty = 5{,}65\times 10^{-9}$ em $N = 120$ ($h = 0{,}25\text{ ms}$). Acima desse limite, porém, os métodos explícitos tornam-se inutilizáveis e os esquemas implícitos $A$-estáveis dominam por completo. Em especial, para um passo constante $h$ em sistemas lineares, a pré-fatoração única $PM = LU$ fora do laço temporal reduz o custo de $\mathcal{O}(KN^3)$ para $\mathcal{O}(N^3 + KN^2)$ \cite{strang1997}, gerando aceleração de até $14{,}3\times$ sem perda de precisão. Com essa otimização, o método de Crank--Nicolson em $h = 10{,}0\text{ ms}$ integra todo o horizonte $T = 1{,}0\text{ s}$ em $5{,}45\text{ ms}$ ($18{,}9\times$ mais rápido que o RK4 em $h = 0{,}50\text{ ms}$) com erro final de $6{,}33\times 10^{-7}$. Ainda assim, observou-se o compromisso clássico entre $A$-estabilidade e $L$-estabilidade \cite{hairer1996}: em passos muito largos ($h \ge 2{,}5\text{ ms}$), o fator $R_{\text{CN}}(h\lambda_1) \to -1$ gera pequenas oscilações amortecidas nos primeiros milissegundos, enquanto o Euler Implícito ($L$-estável, $R_{\text{EI}} \to 0$) suprime o modo rígido imediatamente, embora com convergência apenas linear no regime lento.
+
+Por fim, cabe registrar de forma transparente as limitações de escopo do modelo adotado. O sistema $\frac{d\mathbf{x}}{dt} = A\mathbf{x}$ representa uma dinâmica linear de taxas de disparo, que captura fielmente a propagação passiva imposta pela matriz conectômica, mas não incorpora saturações não lineares de ativação (como funções sigmoides ou $\tanh$) nem a dinâmica de disparos elétricos individuais de modelos do tipo Hodgkin--Huxley. Além disso, trabalhamos com uma sub-rede de $N = 120$ neurônios extraída da Ponte Protocerebral, e não com os cerca de $25.000$ neurônios completos do banco \textit{Hemibrain} \cite{scheffer2020}, no qual a matriz densa de $25.000 \times 25.000$ exigiria estruturas esparsas para viabilizar fatorações implícitas em memória.
+
+% ======================================================================
+% 7. CONCLUSÕES
+% ======================================================================
 \section{Conclusões}
-\textit{[Seção a ser finalizada na Parte~5, sintetizando os resultados obtidos para os objetivos (a)--(e).]}
+
+Este trabalho investigou como a arquitetura conectômica real da \textit{Drosophila melanogaster} induz rigidez numérica em sistemas de EDOs lineares e avaliou o comportamento de integradores explícitos e implícitos, cumprindo integralmente os cinco objetivos propostos:
+\begin{enumerate}[label=(\alph*)]
+    \item \textbf{Construção do sistema a partir de dados reais:} extraímos da Ponte Protocerebral (\texttt{hemibrain:v1.2.1}) a sub-rede principal ($N = 120$, $7.392$ conexões, $109.886$ sinapses) e o subsistema reduzido ($N = 20$), revelando uma disparidade de $285{,}2\times$ entre o \textit{hub} \texttt{LPsP} ($d_{\max} = 3.708$) e o neurônio periférico \texttt{OA-VPM3} ($d_{\min} = 13$);
+    \item \textbf{Relação entre espectro, condicionamento e rigidez:} a análise de autovalores e discos de Gershgorin demonstrou correlação $r = 0{,}9965$ entre $1 + d_i$ e $|\operatorname{Re}(\lambda_k)|$, resultando em $S(A) = 3.722{,}86$, $\kappa_2(A) = 8.159{,}90$ e passos críticos restritivos de $h_{\text{crit, EE}} = 0{,}537\text{ ms}$ e $h_{\text{crit, RK4}} = 0{,}748\text{ ms}$;
+    \item \textbf{Comparativo de estabilidade, erro e custo em $N = 120$:} comprovamos a explosão numérica dos métodos explícitos para $h > h_{\text{crit}}$ e a superioridade dos métodos implícitos com pré-fatoração $LU$ (ganho de até $14{,}3\times$ frente à resolução repetida do sistema linear, permitindo ao Crank--Nicolson integrar $T = 1{,}0\text{ s}$ em $5{,}45\text{ ms}$ com erro final de $6{,}33\times 10^{-7}$);
+    \item \textbf{Validação analítica com exponencial de matriz ($N = 20$):} todos os quatro integradores implementados do zero concordaram com $e^{At}\mathbf{x}_0$ e atingiram exatamente suas ordens teóricas de convergência ($p_{\text{emp}} = 1{,}00$, $1{,}00$, $2{,}00$ e $4{,}03$), até o limite de precisão \texttt{float64};
+    \item \textbf{Comparação com rede sintética de controle Erd\H{o}s--Rényi:} mantendo exatamente $M = 7.392$ arestas e $109.886$ sinapses sobre $10$ sementes, a remoção dos \textit{hubs} reduziu a rigidez em até $3{,}30\times$ ($89{,}8\%$ do excesso devido à topologia de \textit{hubs}) e o condicionamento em até $7{,}03\times$ ($95{,}3\%$), tornando $10/10$ redes aleatórias estáveis em $h = 1{,}00\text{ ms}$ enquanto o conectoma real explode.
+\end{enumerate}
+
+Como desdobramentos naturais deste estudo, destacam-se duas extensões diretas: (i) a introdução de funções de ativação não lineares no modelo de EDOs, exigindo a resolução de sistemas não lineares via método de Newton--Raphson a cada passo dos integradores implícitos; e (ii) a adoção de estruturas e fatorações matriciais esparsas (\texttt{scipy.sparse.linalg}), viabilizando estender a mesma análise de rigidez para circuitos muito maiores do conectoma completo ($N > 5.000$ neurônios).
 
 \section{Referências}
 {\renewcommand{\section}[2]{}\bibliography{referencias}}
@@ -431,9 +498,18 @@ A análise conjunta da Tabela~\ref{tab:estabilidade_custo} e das Figuras~\ref{fi
 \appendix
 \section{Código-fonte e dados do projeto}
 \label{sec:codigo}
-O código-fonte, o notebook interativo e as matrizes extraídas (\texttt{data/W\_real\_N120.csv}, \texttt{data/W\_real\_N20.csv} e \texttt{data/neurons\_N120.csv}) estão disponíveis no GitHub:
+Todo o código-fonte, o notebook interativo reprodutível e os dados utilizados neste trabalho estão versionados no repositório público do GitHub:
 
 \medskip
 \noindent\url{https://github.com/brunoabreuco/drosophila-connectome-stiffness}
+
+\medskip
+\noindent A organização principal do repositório compreende:
+\begin{itemize}
+    \item \texttt{src/}: módulos principais de extração do conectoma (\texttt{connectome.py}), análise espectral (\texttt{spectral.py}), integradores numéricos (\texttt{integrators.py}), benchmarks de estabilidade e custo (\texttt{benchmarks.py}) e controle Erd\H{o}s--Rényi (\texttt{erdos\_renyi.py});
+    \item \texttt{scripts/}: scripts de linha de comando para reproduzir integralmente as figuras e tabelas de cada etapa do estudo;
+    \item \texttt{data/}: arquivos CSV extraídos do conectoma (\texttt{W\_real\_N120.csv}, \texttt{W\_real\_N20.csv} e \texttt{neurons\_N120.csv});
+    \item \texttt{drosophila\_connectome\_stiffness.ipynb}: notebook completo (Partes~1 a~5) compatível com execução direta no Google Colab.
+\end{itemize}
 
 \end{document}
