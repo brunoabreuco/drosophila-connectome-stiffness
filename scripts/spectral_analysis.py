@@ -18,13 +18,13 @@ if str(ROOT_DIR) not in sys.path:
 
 from src.connectome import build_system_matrix, load_connectome_data
 from src.spectral import (
-    compare_stabilization_modes,
+    analyze_spectrum_and_conditioning,
     export_spectral_summary_tables,
     plot_eigenvalues_and_gershgorin,
 )
 
 
-def _print_mode_summary(label: str, res: dict) -> None:
+def _print_spectral_summary(label: str, res: dict) -> None:
     gersh = res["gershgorin"]
     print(f"\n--- {label} (N = {res['N']}) ---")
     print(
@@ -57,12 +57,8 @@ def _print_mode_summary(label: str, res: dict) -> None:
         f"  SVD [sigma_min, sigma_max]: [{res['sigma_min']:.4f}, {res['sigma_max']:.4f}]"
     )
     print(
-        f"  Condition Numbers         : kappa_2(A) = {res['cond_2_A']:.2f} | "
-        f"kappa_inf(A) = {res['cond_inf_A']:.2f} | kappa_1(A) = {res['cond_1_A']:.2f}"
-    )
-    print(
-        f"  Non-normality & Basis     : ||[A,A^T]||_F/||A||_F^2 = {res['non_normality_commutator']:.5f} | "
-        f"Henrici = {res['henrici_departure']:.4f} | kappa_2(V) = {res['eigenvector_cond_2_V']:.2f}"
+        f"  Condition Number kappa_2  : {res['cond_2_A']:.2f} "
+        f"(kappa_2 / S = {res['cond_to_stiffness_ratio']:.2f}x devido a A != A^T)"
     )
     print(
         f"  Scaling correlations      : r(1+d_k, |Re(lam_k)|) = {res['corr_conductance_eigenvalue']:.4f} | "
@@ -87,23 +83,22 @@ def main() -> None:
     print("=" * 80)
 
     W_n120, W_n20, neurons = load_connectome_data(data_dir=ROOT_DIR / "data")
-    A_n120 = build_system_matrix(W_n120, epsilon=1.0, mode="laplacian")
+    A_n120 = build_system_matrix(W_n120, epsilon=1.0)
+    A_n20 = build_system_matrix(W_n20, epsilon=1.0)
 
-    comp_120 = compare_stabilization_modes(W_n120, epsilon=1.0)
-    comp_20 = compare_stabilization_modes(W_n20, epsilon=1.0)
+    spec_120 = analyze_spectrum_and_conditioning(W_n120, A_n120)
+    spec_20 = analyze_spectrum_and_conditioning(W_n20, A_n20)
 
-    _print_mode_summary("SUB-REDE PRINCIPAL N=120 [MODE = LAPLACIAN]", comp_120["laplacian"])
-    _print_mode_summary("SUB-REDE PRINCIPAL N=120 [MODE = SHIFT]", comp_120["shift"])
-    _print_mode_summary("SUBSISTEMA REDUZIDO N=20 [MODE = LAPLACIAN]", comp_20["laplacian"])
-    _print_mode_summary("SUBSISTEMA REDUZIDO N=20 [MODE = SHIFT]", comp_20["shift"])
+    _print_spectral_summary("SUB-REDE PRINCIPAL N=120", spec_120)
+    _print_spectral_summary("SUBSISTEMA REDUZIDO N=20", spec_20)
 
     csv_path, tex_path = export_spectral_summary_tables(
-        comp_120,
-        comp_20,
+        spec_120,
+        spec_20,
         csv_path=ROOT_DIR / "results" / "tables" / "tab2_spectral_conditioning.csv",
         tex_path=ROOT_DIR / "results" / "tables" / "tab2_spectral_conditioning.tex",
     )
-    print(f"\n[Tabelas exportadas]\n  - {csv_path}\n  - {tex_path}")
+    print(f"\n[Tabelas exportadas]\n  - {csv_path.as_posix()}\n  - {tex_path.as_posix()}")
 
     fig_paths = plot_eigenvalues_and_gershgorin(
         W_n120,
@@ -117,7 +112,7 @@ def main() -> None:
     )
     print("[Figura 2 gerada em 300 DPI]")
     for path in fig_paths:
-        print(f"  - {path}")
+        print(f"  - {path.as_posix()}")
 
 
 if __name__ == "__main__":

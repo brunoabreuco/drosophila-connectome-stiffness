@@ -224,9 +224,9 @@ def exact_matrix_exponential(
     t: float,
 ) -> np.ndarray:
     """
-    Calcula a solução analítica exata do PVI linear dx/dt = A x no instante t:
+    Calcula a solução analítica de referência do PVI linear dx/dt = A x no instante t:
         x_exact(t) = expm(A * t) @ x0
-    utilizando aproximação racional de Padé com escalonamento e quadratura (Higham, 2005).
+    utilizando scipy.linalg.expm (escalonamento e quadratura com aproximação de Padé).
     """
     A_arr = np.asarray(A, dtype=np.float64)
     x0_arr = np.asarray(x0, dtype=np.float64)
@@ -570,7 +570,7 @@ def plot_analytical_validation(
                     mais lentos (índice 19, d_in = 328; e índice 17, d_in = 258), incluindo
                     inset de zoom no transiente rápido inicial (0 a 2,0 ms).
       - Painel (b): Gráfico Log-Log do erro absoluto máximo E_inf(h) vs. passo h (s),
-                    comprovando as ordens assintóticas p = 1 (Euler Explícito e Implícito),
+                    verificando as ordens assintóticas p = 1 (Euler Explícito e Implícito),
                     p = 2 (Trapézio Implícito / Crank-Nicolson) e p = 4 (RK4 Explícito)
                     até o piso de precisão de máquina IEEE 754 float64 (~10^-15).
     """

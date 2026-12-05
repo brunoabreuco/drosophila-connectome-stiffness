@@ -36,7 +36,7 @@ def main() -> None:
     print("=" * 96)
 
     W_n120, _, neurons_n120 = load_connectome_data(data_dir=ROOT_DIR / "data")
-    A_n120 = build_system_matrix(W_n120, epsilon=1.0, mode="laplacian")
+    A_n120 = build_system_matrix(W_n120, epsilon=1.0)
     x0_n120 = build_initial_condition(n=A_n120.shape[0], seed=42)
 
     stab_data = run_stability_regime_experiment(
@@ -124,7 +124,7 @@ def main() -> None:
         csv_path=ROOT_DIR / "results" / "tables" / "tab4_stability_cost_N120.csv",
         tex_path=ROOT_DIR / "results" / "tables" / "tab4_stability_cost_N120.tex",
     )
-    print(f"\n[Tabelas exportadas]\n  - {csv_path}\n  - {tex_path}")
+    print(f"\n[Tabelas exportadas]\n  - {csv_path.as_posix()}\n  - {tex_path.as_posix()}")
 
     fig4_paths = plot_stability_explosion(
         stab_data=stab_data,
@@ -138,7 +138,7 @@ def main() -> None:
     )
     print("[Figura 4 gerada em 300 DPI]")
     for path in fig4_paths:
-        print(f"  - {path}")
+        print(f"  - {path.as_posix()}")
 
     fig5_paths = plot_computational_cost(
         bench_rows=bench_rows,
@@ -150,7 +150,7 @@ def main() -> None:
     )
     print("[Figura 5 gerada em 300 DPI]")
     for path in fig5_paths:
-        print(f"  - {path}")
+        print(f"  - {path.as_posix()}")
 
 
 if __name__ == "__main__":

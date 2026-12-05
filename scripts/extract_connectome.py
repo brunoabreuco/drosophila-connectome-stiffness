@@ -47,14 +47,19 @@ def main() -> None:
         path_w120, path_w20, path_neurons = save_subnetwork_csv(
             subnetwork_data, data_dir=ROOT_DIR / "data"
         )
-        print(f"[3/4] Arquivos salvos em:\n      - {path_w120}\n      - {path_w20}\n      - {path_neurons}")
+        print(
+            f"[3/4] Arquivos salvos em:\n"
+            f"      - {path_w120.as_posix()}\n"
+            f"      - {path_w20.as_posix()}\n"
+            f"      - {path_neurons.as_posix()}"
+        )
     else:
         print("[1/4] Token não encontrado no ambiente; carregando matrizes de data/...")
         W_n120, W_n20, neurons = load_connectome_data(data_dir=ROOT_DIR / "data")
 
     # Construção das matrizes A (N=120 e N=20) com epsilon = 1.0
-    A_n120 = build_system_matrix(W_n120, epsilon=1.0, mode="laplacian")
-    A_n20 = build_system_matrix(W_n20, epsilon=1.0, mode="laplacian")
+    A_n120 = build_system_matrix(W_n120, epsilon=1.0)
+    A_n20 = build_system_matrix(W_n20, epsilon=1.0)
     assert A_n120.shape == (120, 120) and A_n20.shape == (20, 20)
 
     metrics_120 = compute_spectral_metrics(W_n120, A_n120)
@@ -71,7 +76,7 @@ def main() -> None:
     )
     print("[4/4] Figura 1 gerada com sucesso (300 DPI):")
     for fig_path in figure_paths:
-        print(f"      - {fig_path}")
+        print(f"      - {fig_path.as_posix()}")
 
     print("\n--- RESUMO TÉCNICO: SUB-REDE PRINCIPAL (N = 120) ---")
     for metric_name, metric_val in metrics_120.items():

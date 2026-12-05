@@ -316,10 +316,11 @@ def load_connectome_data(
 def build_system_matrix(
     W: np.ndarray,
     epsilon: float = 1.0,
-    mode: str = "laplacian",
 ) -> np.ndarray:
     """
-    Constrói a matriz de estado A do sistema linear de EDOs dx/dt = A x.
+    Constrói a matriz de estado A do sistema linear de EDOs dx/dt = A x:
+        A = -epsilon * I - D_in + W,
+    onde D_in = diag(d_1, ..., d_N) e d_i = sum_j W_{ij} (condutância sináptica de entrada).
 
     Parâmetros:
     -----------
@@ -327,25 +328,13 @@ def build_system_matrix(
         Matriz de conectividade sináptica onde W_{ij} é o peso de j -> i (com W_{ii} = 0).
     epsilon : float (padrão = 1.0 s^-1)
         Taxa basal de decaimento/vazamento passivo de membrana.
-    mode : str
-        - 'laplacian': A = -epsilon * I - D_in + W, onde D_in = diag(d_1, ..., d_N)
-                       e d_i = sum_j W_{ij} (condutância sináptica de entrada).
-        - 'shift':     A = -gamma * I + W, onde gamma = max_k Re(lambda_k(W)) + epsilon.
     """
     W_clean = np.array(W, dtype=np.float64, copy=True)
     np.fill_diagonal(W_clean, 0.0)
     n = W_clean.shape[0]
     identity = np.eye(n, dtype=np.float64)
-
-    if mode == "laplacian":
-        d_in = np.sum(W_clean, axis=1)
-        return -epsilon * identity - np.diag(d_in) + W_clean
-    elif mode == "shift":
-        eigenvalues_W = np.linalg.eigvals(W_clean)
-        gamma = float(np.max(np.real(eigenvalues_W))) + epsilon
-        return -gamma * identity + W_clean
-    else:
-        raise ValueError("Invalid mode. Choose 'laplacian' or 'shift'.")
+    d_in = np.sum(W_clean, axis=1)
+    return -epsilon * identity - np.diag(d_in) + W_clean
 
 
 def compute_spectral_metrics(W: np.ndarray, A: np.ndarray) -> Dict[str, float]:

@@ -33,7 +33,7 @@ def main() -> None:
 
     _, W_n20, neurons = load_connectome_data(data_dir=ROOT_DIR / "data")
     neurons_n20 = neurons[:20]
-    A_n20 = build_system_matrix(W_n20, epsilon=1.0, mode="laplacian")
+    A_n20 = build_system_matrix(W_n20, epsilon=1.0)
     x0_n20 = build_initial_condition(n=A_n20.shape[0], seed=42)
 
     conv_data = run_convergence_validation(
@@ -101,7 +101,7 @@ def main() -> None:
         csv_path=ROOT_DIR / "results" / "tables" / "tab3_analytical_validation.csv",
         tex_path=ROOT_DIR / "results" / "tables" / "tab3_analytical_validation.tex",
     )
-    print(f"\n[Tabelas exportadas]\n  - {csv_path}\n  - {tex_path}")
+    print(f"\n[Tabelas exportadas]\n  - {csv_path.as_posix()}\n  - {tex_path.as_posix()}")
 
     fig_paths = plot_analytical_validation(
         conv_data=conv_data,
@@ -116,7 +116,7 @@ def main() -> None:
     )
     print("[Figura 3 gerada em 300 DPI]")
     for path in fig_paths:
-        print(f"  - {path}")
+        print(f"  - {path.as_posix()}")
 
 
 if __name__ == "__main__":

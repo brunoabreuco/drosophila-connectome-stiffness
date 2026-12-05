@@ -1,7 +1,7 @@
 """
 Módulo de análise espectral, Discos de Gershgorin, valores singulares (SVD),
-condicionamento matricial, não-normalidade e limites críticos de estabilidade
-para o conectoma da Drosophila melanogaster (Protocerebral Bridge — PB).
+condicionamento matricial e limites críticos de estabilidade para o conectoma
+da Drosophila melanogaster (Protocerebral Bridge — PB).
 
 Projeto Final de Cálculo Numérico — ICT / UNIFESP.
 """
@@ -14,7 +14,7 @@ from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 import numpy as np
 
-from src.connectome import _neuron_class_color, build_system_matrix
+from src.connectome import _neuron_class_color
 
 
 def compute_gershgorin_disks(A: np.ndarray) -> Dict[str, Any]:
@@ -80,9 +80,9 @@ def analyze_spectrum_and_conditioning(
 ) -> Dict[str, Any]:
     """
     Executa a análise espectral completa, verificação do Teorema de Gershgorin,
-    decomposição em valores singulares (SVD), número de condicionamento,
-    índice de não-normalidade e cálculo dos passos críticos exatos no plano complexo
-    para Euler Explícito e Runge-Kutta de 4ª ordem (RK4).
+    decomposição em valores singulares (SVD), número de condicionamento em norma 2
+    e cálculo dos passos críticos de estabilidade no plano complexo para Euler
+    Explícito e Runge-Kutta de 4ª ordem (RK4).
     """
     W_arr = np.asarray(W, dtype=np.float64)
     A_arr = np.asarray(A, dtype=np.float64)
@@ -129,33 +129,13 @@ def analyze_spectrum_and_conditioning(
     h_crit_rk4_exact = float(h_rk4_per_mode[idx_crit_rk4])
     h_crit_rk4_real_approx = float(2.785293563405289 / np.max(mod_vals))
 
-    # 4. Valores singulares e números de condicionamento
+    # 4. Valores singulares e número de condicionamento em norma 2
     singular_values = np.linalg.svd(A_arr, compute_uv=False)
     sigma_max = float(singular_values[0])
     sigma_min = float(singular_values[-1])
     cond_2_A = float(sigma_max / sigma_min)
-    cond_inf_A = float(np.linalg.cond(A_arr, p=np.inf))
-    cond_1_A = float(np.linalg.cond(A_arr, p=1))
 
-    # 5. Não-normalidade de A e assimetria direcional de W
-    commutator = A_arr @ A_arr.T - A_arr.T @ A_arr
-    norm_A_fro = float(np.linalg.norm(A_arr, ord="fro"))
-    non_normality_commutator = float(
-        np.linalg.norm(commutator, ord="fro") / (norm_A_fro ** 2)
-    )
-    henrici_departure = float(
-        np.sqrt(max(0.0, (norm_A_fro ** 2) - float(np.sum(mod_vals ** 2)))) / norm_A_fro
-    )
-    eigenvector_cond_2_V = float(np.linalg.cond(eigenvectors, p=2))
-
-    norm_W_fro = float(np.linalg.norm(W_arr, ord="fro"))
-    synaptic_asymmetry_index = (
-        float(np.linalg.norm(W_arr - W_arr.T, ord="fro") / norm_W_fro)
-        if norm_W_fro > 0.0
-        else 0.0
-    )
-
-    # 6. Escalonamento entre condutância biológica |c_(k)| = -A_{ii}, |Re(lambda_(k))| e sigma_(k)
+    # 5. Escalonamento entre condutância biológica |c_(k)| = -A_{ii}, |Re(lambda_(k))| e sigma_(k)
     conductance_sorted = np.sort(-centers)[::-1]
     re_abs_sorted = np.sort(re_abs)[::-1]
     if float(np.std(conductance_sorted)) > 1e-12:
@@ -207,13 +187,7 @@ def analyze_spectrum_and_conditioning(
         "sigma_max": sigma_max,
         "sigma_min": sigma_min,
         "cond_2_A": cond_2_A,
-        "cond_inf_A": cond_inf_A,
-        "cond_1_A": cond_1_A,
         "cond_to_stiffness_ratio": float(cond_2_A / stiffness_ratio_S),
-        "non_normality_commutator": non_normality_commutator,
-        "henrici_departure": henrici_departure,
-        "eigenvector_cond_2_V": eigenvector_cond_2_V,
-        "synaptic_asymmetry_index": synaptic_asymmetry_index,
         "corr_conductance_eigenvalue": corr_conductance_eigenvalue,
         "corr_conductance_singular_value": corr_conductance_singular_value,
         "median_rel_error_gershgorin_pct": median_rel_error_gershgorin_pct,
@@ -230,46 +204,15 @@ def analyze_spectrum_and_conditioning(
     }
 
 
-def compare_stabilization_modes(
-    W: np.ndarray,
-    epsilon: float = 1.0,
-) -> Dict[str, Any]:
-    """
-    Compara as propriedades espectrais, de condicionamento e de rigidez numérica
-    entre as duas formulações de estabilização da matriz de estado A:
-      - mode='laplacian': A = -epsilon * I - D_in + W  (condutância biológica heterogênea)
-      - mode='shift':     A = -gamma * I + W           (deslocamento espectral homogêneo)
-    """
-    A_lap = build_system_matrix(W, epsilon=epsilon, mode="laplacian")
-    A_shift = build_system_matrix(W, epsilon=epsilon, mode="shift")
-
-    res_lap = analyze_spectrum_and_conditioning(W, A_lap)
-    res_shift = analyze_spectrum_and_conditioning(W, A_shift)
-
-    gamma_shift = float(-A_shift[0, 0])
-
-    return {
-        "laplacian": res_lap,
-        "shift": res_shift,
-        "gamma_shift": gamma_shift,
-        "stiffness_ratio_amplification_lap_vs_shift": float(
-            res_lap["stiffness_ratio_S"] / res_shift["stiffness_ratio_S"]
-        ),
-        "cond_2_amplification_lap_vs_shift": float(
-            res_lap["cond_2_A"] / res_shift["cond_2_A"]
-        ),
-    }
-
-
 def export_spectral_summary_tables(
-    comparison_n120: Dict[str, Any],
-    comparison_n20: Dict[str, Any],
+    spec_n120: Dict[str, Any],
+    spec_n20: Dict[str, Any],
     csv_path: str | Path = "results/tables/tab2_spectral_conditioning.csv",
     tex_path: str | Path = "results/tables/tab2_spectral_conditioning.tex",
 ) -> Tuple[Path, Path]:
     """
-    Exporta a tabela comparativa completa de métricas espectrais, de condicionamento,
-    não-normalidade e passos críticos para N=120 e N=20 (modos 'laplacian' e 'shift')
+    Exporta a tabela comparativa de métricas espectrais, de condicionamento
+    e passos críticos para N=120 e N=20 no modelo Laplaciano (A = -epsilon*I - D_in + W)
     nos formatos CSV e LaTeX.
     """
     out_csv = Path(csv_path)
@@ -277,165 +220,104 @@ def export_spectral_summary_tables(
     out_csv.parent.mkdir(parents=True, exist_ok=True)
     out_tex.parent.mkdir(parents=True, exist_ok=True)
 
-    n120_lap = comparison_n120["laplacian"]
-    n120_shf = comparison_n120["shift"]
-    n20_lap = comparison_n20["laplacian"]
-    n20_shf = comparison_n20["shift"]
-
     rows = [
         {
             "metric_key": "N",
             "metric_label_pt": "Dimensão do sistema ($N$)",
-            "n120_laplacian": f"{n120_lap['N']}",
-            "n20_laplacian": f"{n20_lap['N']}",
-            "n120_shift": f"{n120_shf['N']}",
-            "n20_shift": f"{n20_shf['N']}",
+            "n120": f"{spec_n120['N']}",
+            "n20": f"{spec_n20['N']}",
         },
         {
             "metric_key": "gershgorin_center_max_abs",
             "metric_label_pt": "Maior centro de Gershgorin $|c_{\\max}| = 1 + d_{\\max}$ ($\\text{s}^{-1}$)",
-            "n120_laplacian": f"{np.max(np.abs(n120_lap['gershgorin']['centers'])):.2f}",
-            "n20_laplacian": f"{np.max(np.abs(n20_lap['gershgorin']['centers'])):.2f}",
-            "n120_shift": f"{np.max(np.abs(n120_shf['gershgorin']['centers'])):.2f}",
-            "n20_shift": f"{np.max(np.abs(n20_shf['gershgorin']['centers'])):.2f}",
+            "n120": f"{np.max(np.abs(spec_n120['gershgorin']['centers'])):.2f}",
+            "n20": f"{np.max(np.abs(spec_n20['gershgorin']['centers'])):.2f}",
         },
         {
             "metric_key": "gershgorin_union_bounds",
             "metric_label_pt": "Intervalo real de Gershgorin $[\\min(c_i - R_i),\\, \\max(c_i + R_i)]$",
-            "n120_laplacian": f"[{n120_lap['gershgorin']['union_left_min']:.1f}, {n120_lap['gershgorin']['union_right_max']:.1f}]",
-            "n20_laplacian": f"[{n20_lap['gershgorin']['union_left_min']:.1f}, {n20_lap['gershgorin']['union_right_max']:.1f}]",
-            "n120_shift": f"[{n120_shf['gershgorin']['union_left_min']:.1f}, {n120_shf['gershgorin']['union_right_max']:.1f}]",
-            "n20_shift": f"[{n20_shf['gershgorin']['union_left_min']:.1f}, {n20_shf['gershgorin']['union_right_max']:.1f}]",
+            "n120": f"[{spec_n120['gershgorin']['union_left_min']:.1f}, {spec_n120['gershgorin']['union_right_max']:.1f}]",
+            "n20": f"[{spec_n20['gershgorin']['union_left_min']:.1f}, {spec_n20['gershgorin']['union_right_max']:.1f}]",
         },
         {
             "metric_key": "fastest_decay_rate",
             "metric_label_pt": "Modo mais rápido $\\max_k |\\text{Re}(\\lambda_k)|$ ($\\text{s}^{-1}$)",
-            "n120_laplacian": f"{n120_lap['fastest_decay_rate']:.4f}",
-            "n20_laplacian": f"{n20_lap['fastest_decay_rate']:.4f}",
-            "n120_shift": f"{n120_shf['fastest_decay_rate']:.4f}",
-            "n20_shift": f"{n20_shf['fastest_decay_rate']:.4f}",
+            "n120": f"{spec_n120['fastest_decay_rate']:.4f}",
+            "n20": f"{spec_n20['fastest_decay_rate']:.4f}",
         },
         {
             "metric_key": "slowest_decay_rate",
             "metric_label_pt": "Modo mais lento $\\min_k |\\text{Re}(\\lambda_k)|$ ($\\text{s}^{-1}$)",
-            "n120_laplacian": f"{n120_lap['slowest_decay_rate']:.4f}",
-            "n20_laplacian": f"{n20_lap['slowest_decay_rate']:.4f}",
-            "n120_shift": f"{n120_shf['slowest_decay_rate']:.4f}",
-            "n20_shift": f"{n20_shf['slowest_decay_rate']:.4f}",
+            "n120": f"{spec_n120['slowest_decay_rate']:.4f}",
+            "n20": f"{spec_n20['slowest_decay_rate']:.4f}",
         },
         {
             "metric_key": "spectral_radius_rho",
             "metric_label_pt": "Raio espectral $\\rho(A) = \\max_k |\\lambda_k|$ ($\\text{s}^{-1}$)",
-            "n120_laplacian": f"{n120_lap['spectral_radius_rho']:.4f}",
-            "n20_laplacian": f"{n20_lap['spectral_radius_rho']:.4f}",
-            "n120_shift": f"{n120_shf['spectral_radius_rho']:.4f}",
-            "n20_shift": f"{n20_shf['spectral_radius_rho']:.4f}",
+            "n120": f"{spec_n120['spectral_radius_rho']:.4f}",
+            "n20": f"{spec_n20['spectral_radius_rho']:.4f}",
         },
         {
             "metric_key": "max_imag_abs",
             "metric_label_pt": "Frequência oscilatória máxima $\\max_k |\\text{Im}(\\lambda_k)|$ ($\\text{rad/s}$)",
-            "n120_laplacian": f"{n120_lap['max_imag_abs']:.2f}",
-            "n20_laplacian": f"{n20_lap['max_imag_abs']:.2f}",
-            "n120_shift": f"{n120_shf['max_imag_abs']:.2f}",
-            "n20_shift": f"{n20_shf['max_imag_abs']:.2f}",
+            "n120": f"{spec_n120['max_imag_abs']:.2f}",
+            "n20": f"{spec_n20['max_imag_abs']:.2f}",
         },
         {
             "metric_key": "complex_eigenvalues",
             "metric_label_pt": "Autovalores complexos ($|\\text{Im}(\\lambda_k)| > 10^{-8}$)",
-            "n120_laplacian": f"{n120_lap['num_complex_eigenvalues']} ({n120_lap['num_complex_pairs']} pares)",
-            "n20_laplacian": f"{n20_lap['num_complex_eigenvalues']} ({n20_lap['num_complex_pairs']} pares)",
-            "n120_shift": f"{n120_shf['num_complex_eigenvalues']} ({n120_shf['num_complex_pairs']} pares)",
-            "n20_shift": f"{n20_shf['num_complex_eigenvalues']} ({n20_shf['num_complex_pairs']} pares)",
+            "n120": f"{spec_n120['num_complex_eigenvalues']} ({spec_n120['num_complex_pairs']} pares)",
+            "n20": f"{spec_n20['num_complex_eigenvalues']} ({spec_n20['num_complex_pairs']} pares)",
         },
         {
             "metric_key": "stiffness_ratio_S",
             "metric_label_pt": "Razão de rigidez $S(A) = \\max|\\text{Re}(\\lambda)| / \\min|\\text{Re}(\\lambda)|$",
-            "n120_laplacian": f"{n120_lap['stiffness_ratio_S']:.2f}",
-            "n20_laplacian": f"{n20_lap['stiffness_ratio_S']:.2f}",
-            "n120_shift": f"{n120_shf['stiffness_ratio_S']:.2f}",
-            "n20_shift": f"{n20_shf['stiffness_ratio_S']:.2f}",
+            "n120": f"{spec_n120['stiffness_ratio_S']:.2f}",
+            "n20": f"{spec_n20['stiffness_ratio_S']:.2f}",
         },
         {
             "metric_key": "sigma_max",
             "metric_label_pt": "Maior valor singular $\\sigma_{\\max}(A)$",
-            "n120_laplacian": f"{n120_lap['sigma_max']:.2f}",
-            "n20_laplacian": f"{n20_lap['sigma_max']:.2f}",
-            "n120_shift": f"{n120_shf['sigma_max']:.2f}",
-            "n20_shift": f"{n20_shf['sigma_max']:.2f}",
+            "n120": f"{spec_n120['sigma_max']:.2f}",
+            "n20": f"{spec_n20['sigma_max']:.2f}",
         },
         {
             "metric_key": "sigma_min",
             "metric_label_pt": "Menor valor singular $\\sigma_{\\min}(A)$",
-            "n120_laplacian": f"{n120_lap['sigma_min']:.4f}",
-            "n20_laplacian": f"{n20_lap['sigma_min']:.4f}",
-            "n120_shift": f"{n120_shf['sigma_min']:.4f}",
-            "n20_shift": f"{n20_shf['sigma_min']:.4f}",
+            "n120": f"{spec_n120['sigma_min']:.4f}",
+            "n20": f"{spec_n20['sigma_min']:.4f}",
         },
         {
             "metric_key": "cond_2_A",
             "metric_label_pt": "Número de condicionamento $\\kappa_2(A) = \\sigma_{\\max}/\\sigma_{\\min}$",
-            "n120_laplacian": f"{n120_lap['cond_2_A']:.2f}",
-            "n20_laplacian": f"{n20_lap['cond_2_A']:.2f}",
-            "n120_shift": f"{n120_shf['cond_2_A']:.2f}",
-            "n20_shift": f"{n20_shf['cond_2_A']:.2f}",
+            "n120": f"{spec_n120['cond_2_A']:.2f}",
+            "n20": f"{spec_n20['cond_2_A']:.2f}",
         },
         {
-            "metric_key": "cond_inf_A",
-            "metric_label_pt": "Número de condicionamento em norma infinito $\\kappa_\\infty(A)$",
-            "n120_laplacian": f"{n120_lap['cond_inf_A']:.2f}",
-            "n20_laplacian": f"{n20_lap['cond_inf_A']:.2f}",
-            "n120_shift": f"{n120_shf['cond_inf_A']:.2f}",
-            "n20_shift": f"{n20_shf['cond_inf_A']:.2f}",
-        },
-        {
-            "metric_key": "non_normality_commutator",
-            "metric_label_pt": "Índice de não-normalidade $\\|A A^T - A^T A\\|_F / \\|A\\|_F^2$",
-            "n120_laplacian": f"{n120_lap['non_normality_commutator']:.5f}",
-            "n20_laplacian": f"{n20_lap['non_normality_commutator']:.5f}",
-            "n120_shift": f"{n120_shf['non_normality_commutator']:.5f}",
-            "n20_shift": f"{n20_shf['non_normality_commutator']:.5f}",
-        },
-        {
-            "metric_key": "henrici_departure",
-            "metric_label_pt": "Afastamento de normalidade de Henrici $\\Delta_H(A) / \\|A\\|_F$",
-            "n120_laplacian": f"{n120_lap['henrici_departure']:.4f}",
-            "n20_laplacian": f"{n20_lap['henrici_departure']:.4f}",
-            "n120_shift": f"{n120_shf['henrici_departure']:.4f}",
-            "n20_shift": f"{n20_shf['henrici_departure']:.4f}",
-        },
-        {
-            "metric_key": "eigenvector_cond_2_V",
-            "metric_label_pt": "Condicionamento da base de autovetores $\\kappa_2(V)$ (Bauer-Fike)",
-            "n120_laplacian": f"{n120_lap['eigenvector_cond_2_V']:.2f}",
-            "n20_laplacian": f"{n20_lap['eigenvector_cond_2_V']:.2f}",
-            "n120_shift": f"{n120_shf['eigenvector_cond_2_V']:.2f}",
-            "n20_shift": f"{n20_shf['eigenvector_cond_2_V']:.2f}",
+            "metric_key": "cond_to_stiffness_ratio",
+            "metric_label_pt": "Razão $\\kappa_2(A) / S(A)$ (efeito de $A \\neq A^T$)",
+            "n120": f"{spec_n120['cond_to_stiffness_ratio']:.2f}",
+            "n20": f"{spec_n20['cond_to_stiffness_ratio']:.2f}",
         },
         {
             "metric_key": "h_crit_euler",
             "metric_label_pt": "Passo crítico exato Euler Explícito $h_{\\text{crit, EE}}$ (s)",
-            "n120_laplacian": f"{n120_lap['h_crit_euler']:.6f}",
-            "n20_laplacian": f"{n20_lap['h_crit_euler']:.6f}",
-            "n120_shift": f"{n120_shf['h_crit_euler']:.6f}",
-            "n20_shift": f"{n20_shf['h_crit_euler']:.6f}",
+            "n120": f"{spec_n120['h_crit_euler']:.6f}",
+            "n20": f"{spec_n20['h_crit_euler']:.6f}",
         },
         {
             "metric_key": "h_crit_rk4",
             "metric_label_pt": "Passo crítico exato RK4 $h_{\\text{crit, RK4}}$ (s)",
-            "n120_laplacian": f"{n120_lap['h_crit_rk4']:.6f}",
-            "n20_laplacian": f"{n20_lap['h_crit_rk4']:.6f}",
-            "n120_shift": f"{n120_shf['h_crit_rk4']:.6f}",
-            "n20_shift": f"{n20_shf['h_crit_rk4']:.6f}",
+            "n120": f"{spec_n120['h_crit_rk4']:.6f}",
+            "n20": f"{spec_n20['h_crit_rk4']:.6f}",
         },
     ]
 
     fieldnames = [
         "metric_key",
         "metric_label_pt",
-        "n120_laplacian",
-        "n20_laplacian",
-        "n120_shift",
-        "n20_shift",
+        "n120",
+        "n20",
     ]
     with open(out_csv, "w", newline="", encoding="utf-8") as csv_file:
         writer = csv.DictWriter(csv_file, fieldnames=fieldnames)
@@ -447,19 +329,18 @@ def export_spectral_summary_tables(
         "% Tabela gerada automaticamente por scripts/spectral_analysis.py",
         "\\begin{table}[H]",
         "\\centering",
-        "\\caption{Síntese espectral, condicionamento, não-normalidade e passos críticos de estabilidade para a sub-rede principal ($N = 120$) e de validação ($N = 20$) nos modelos Laplaciano ($A = -\\epsilon I - D_{\\text{in}} + W$) e de deslocamento homogêneo ($A = -\\gamma I + W$).}",
+        "\\caption{Síntese espectral, condicionamento e passos críticos de estabilidade para a sub-rede principal ($N = 120$) e de validação ($N = 20$) no modelo Laplaciano ($A = -\\epsilon I - D_{\\text{in}} + W$, $\\epsilon = 1{,}0\\,\\mathrm{s}^{-1}$).}",
         "\\label{tab:espectral_condicionamento}",
         "\\footnotesize",
-        "\\setlength{\\tabcolsep}{4.5pt}",
-        "\\begin{tabular}{@{}lcccc@{}}",
+        "\\setlength{\\tabcolsep}{6pt}",
+        "\\begin{tabular}{@{}lcc@{}}",
         "\\toprule",
-        "\\textbf{Métrica / Propriedade Numérica} & \\textbf{$N = 120$ (Lapl.)} & \\textbf{$N = 20$ (Lapl.)} & \\textbf{$N = 120$ (Shift)} & \\textbf{$N = 20$ (Shift)} \\\\",
+        "\\textbf{Métrica / Propriedade Numérica} & \\textbf{$N = 120$} & \\textbf{$N = 20$} \\\\",
         "\\midrule",
     ]
     for row in rows:
         tex_lines.append(
-            f"{row['metric_label_pt']} & {row['n120_laplacian']} & {row['n20_laplacian']} & "
-            f"{row['n120_shift']} & {row['n20_shift']} \\\\"
+            f"{row['metric_label_pt']} & {row['n120']} & {row['n20']} \\\\"
         )
     tex_lines.extend(
         [
@@ -491,7 +372,7 @@ def plot_eigenvalues_and_gershgorin(
                     |c_(k)| = 1 + d_(k) (centros de Gershgorin), as taxas de decaimento modal
                     |Re(lambda_(k))| e os valores singulares sigma_(k)(A), evidenciando a
                     origem biológica da rigidez (S = 3722,86) e a amplificação do condicionamento
-                    por não-normalidade (kappa_2 = 8159,90).
+                    pela assimetria direcional de W (kappa_2 = 8159,90).
     """
     import matplotlib.pyplot as plt
     from matplotlib.patches import Circle, Patch
@@ -646,8 +527,8 @@ def plot_eigenvalues_and_gershgorin(
     # Anotações no Painel (a)
     ax1.annotate(
         f"Modos rápidos (Mega-hubs LPsP)\n"
-        + f"$\\lambda_1 = {re_eigs[0]:.2f}$, $\\lambda_2 = {re_eigs[1]:.2f}\\,\\mathrm{{s}}^{{-1}}$\n".replace(".", ",")
-        + f"($\\tau_{{\\min}} = {analysis['tau_min_ms']:.2f}\\,\\mathrm{{ms}}$)",
+        + f"$\\lambda_1 = {re_eigs[0]:.2f}$, $\\lambda_2 = {re_eigs[1]:.2f}\\,\\mathrm{{s}}^{{-1}}$\n".replace(".", "{,}")
+        + f"($\\tau_{{\\min}} = {analysis['tau_min_ms']:.2f}\\,\\mathrm{{ms}}$)".replace(".", "{,}"),
         xy=(re_eigs[0], 0.0),
         xytext=(-7520.0, 2400.0),
         fontsize=7.7,

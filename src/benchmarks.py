@@ -659,7 +659,7 @@ def plot_stability_explosion(
       - Painel (a): Trajetórias temporais do mega-hub dominante LPsP(PB13)_R (índice 1,
                     d_in = 3708, modo lambda_1 = -3722,86 s^-1) em N = 120 sob passo
                     supercrítico h = 1,00 ms (> h_crit_RK4 = 0,748 ms) e passo intermediário
-                    h = 0,60 ms (no inset), demonstrando a explosão oscilatória violenta do
+                    h = 0,60 ms (no inset), demonstrando a divergência oscilatória do
                     Euler Explícito e do RK4 Explícito enquanto o Euler Implícito e o Trapézio
                     Implícito (Crank-Nicolson) permanecem incondicionalmente estáveis sobre
                     a solução analítica exata e^{At} x0.

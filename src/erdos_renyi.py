@@ -1,6 +1,6 @@
 """
 Módulo de comparação com redes sintéticas de controle Erdős–Rényi em N = 120 (Objetivo e).
-Constrói ensembles emparelhados de grafos aleatórios direcionados com exatamente o mesmo
+Constrói ensembles emparelhados de grafos aleatórios direcionados com o mesmo
 número de conexões ativas (M = 7.392) e soma sináptica total (109.886) do conectoma real
 da Drosophila melanogaster (Protocerebral Bridge — PB), isolando a contribuição da
 topologia de hubs biológicos frente à heterogeneidade individual de pesos sinápticos.
@@ -42,11 +42,7 @@ SCALAR_METRIC_KEYS: Tuple[str, ...] = (
     "sigma_min",
     "sigma_max",
     "cond_2_A",
-    "cond_inf_A",
     "cond_to_stiffness_ratio",
-    "non_normality_commutator",
-    "henrici_departure",
-    "eigenvector_cond_2_V",
     "h_crit_euler_s",
     "h_crit_euler_ms",
     "h_crit_rk4_s",
@@ -63,9 +59,9 @@ def generate_erdos_renyi_controls(
     seed: int,
 ) -> Tuple[np.ndarray, np.ndarray]:
     """
-    Gera dois grafos direcionados de controle Erdős–Rényi de densidade exata com a
-    mesma dimensão N, diagonal nula (W_ii = 0), exatamente o mesmo número de arestas
-    direcionadas ativas M_real e exatamente a mesma soma sináptica total de W_real:
+    Gera dois grafos direcionados de controle Erdős–Rényi de densidade preservada com a
+    mesma dimensão N, diagonal nula (W_ii = 0), o mesmo número de arestas
+    direcionadas ativas M_real e a mesma soma sináptica total de W_real:
 
       1. W_er_uniform  : M_real pares direcionados fora da diagonal escolhidos
                          uniformemente ao acaso, todos com peso constante igual à
@@ -129,7 +125,7 @@ def _evaluate_single_network(
     de estabilidade do método de Euler Explícito no passo `h_test` para uma matriz W.
     """
     W_arr = np.asarray(W, dtype=np.float64)
-    A = build_system_matrix(W_arr, epsilon=epsilon, mode="laplacian")
+    A = build_system_matrix(W_arr, epsilon=epsilon)
     spec = analyze_spectrum_and_conditioning(W_arr, A)
 
     d_in = np.sum(W_arr, axis=1)
@@ -177,11 +173,7 @@ def _evaluate_single_network(
         "sigma_min": float(spec["sigma_min"]),
         "sigma_max": float(spec["sigma_max"]),
         "cond_2_A": float(spec["cond_2_A"]),
-        "cond_inf_A": float(spec["cond_inf_A"]),
         "cond_to_stiffness_ratio": float(spec["cond_to_stiffness_ratio"]),
-        "non_normality_commutator": float(spec["non_normality_commutator"]),
-        "henrici_departure": float(spec["henrici_departure"]),
-        "eigenvector_cond_2_V": float(spec["eigenvector_cond_2_V"]),
         "h_crit_euler_s": float(spec["h_crit_euler"]),
         "h_crit_euler_ms": float(spec["h_crit_euler"] * 1000.0),
         "h_crit_rk4_s": float(spec["h_crit_rk4"]),
@@ -250,9 +242,9 @@ def run_erdos_renyi_experiment(
       - Avalia o Conectoma Real da Drosophila melanogaster (Protocerebral Bridge — PB);
       - Gera e avalia `len(seeds)` realizações (padrão: 10 seeds, 100..109) de
         Erdős–Rényi com Pesos Embaralhados (G_ER-shuf) e Peso Uniforme (G_ER-unif);
-      - Computa razões de redução, decomposição da rigidez e condicionamento entre
-        topologia de hubs e heterogeneidade de pesos, e verificação empírica de
-        estabilidade do método de Euler Explícito em h = 1,00 ms.
+      - Computa razões de redução entre o conectoma real e os controles aleatórios,
+        comparando os dois regimes nulos (G_ER-shuf e G_ER-unif), além da verificação
+        empírica de estabilidade do método de Euler Explícito em h = 1,00 ms.
     """
     W_arr = np.asarray(W_real, dtype=np.float64).copy()
     np.fill_diagonal(W_arr, 0.0)
@@ -314,6 +306,7 @@ def run_erdos_renyi_experiment(
             ),
         }
 
+    # Contrastes descritivos entre Real, ER-shuf e ER-unif
     decomposition: Dict[str, Dict[str, float]] = {}
     for key in ("stiffness_ratio_S", "cond_2_A", "d_in_disparity", "d_in_max"):
         v_real = float(real_eval[key])
@@ -321,22 +314,12 @@ def run_erdos_renyi_experiment(
         v_unif = float(er_uniform_agg["metrics"][key]["mean"])
         excess_total = v_real - v_unif
         drop_topology = v_real - v_shuf
-        drop_weights = v_shuf - v_unif
         decomposition[key] = {
             "real_value": v_real,
             "er_shuffled_mean": v_shuf,
             "er_uniform_mean": v_unif,
-            "excess_above_uniform": excess_total,
-            "drop_from_hub_topology": drop_topology,
-            "drop_from_weight_heterogeneity": drop_weights,
             "pct_reduction_topology_vs_real": 100.0 * drop_topology / v_real,
             "pct_reduction_total_vs_real": 100.0 * excess_total / v_real,
-            "share_of_excess_topology_pct": (
-                100.0 * drop_topology / excess_total if abs(excess_total) > 1.0e-15 else 0.0
-            ),
-            "share_of_excess_weights_pct": (
-                100.0 * drop_weights / excess_total if abs(excess_total) > 1.0e-15 else 0.0
-            ),
             "factor_topology": v_real / v_shuf,
             "factor_weights": v_shuf / v_unif,
             "factor_total": v_real / v_unif,
@@ -420,7 +403,6 @@ def export_erdos_renyi_tables(
         ("sigma_min", "Menor valor singular $\\sigma_{\\min}(A)$", 4, "up"),
         ("sigma_max", "Maior valor singular $\\sigma_{\\max}(A)$", 2, "down"),
         ("cond_2_A", "Número de condicionamento $\\kappa_2(A)$", 2, "down"),
-        ("non_normality_commutator", "Não-normalidade $\\|[A, A^T]\\|_F / \\|A\\|_F^2$", 5, "down"),
         ("h_crit_euler_ms", "Passo crítico Euler Explícito $h_{\\text{crit, EE}}$ (ms)", 4, "up"),
         ("h_crit_rk4_ms", "Passo crítico RK4 Explícito $h_{\\text{crit, RK4}}$ (ms)", 4, "up"),
         ("ee_test_abs_R_lambda_1", "Amplificação EE em $h=1{,}00\\,\\text{ms}$, $|R_{\\text{EE}}(h\\lambda_1)|$", 4, "down"),
@@ -542,7 +524,7 @@ def export_erdos_renyi_tables(
         "\\midrule",
         *tex_body_lines,
         "\\bottomrule",
-        "\\multicolumn{5}{@{}l}{\\scriptsize Nota: $G_{\\text{ER-shuf}}$ preserva exatamente o histograma empírico dos 7.392 pesos reais destruindo os hubs; $G_{\\text{ER-unif}}$ substitui todos os pesos por $\\bar{w} = 14{,}87$.}\\\\",
+        "\\multicolumn{5}{@{}l}{\\scriptsize Nota: $G_{\\text{ER-shuf}}$ preserva o histograma empírico dos 7.392 pesos reais destruindo os hubs; $G_{\\text{ER-unif}}$ substitui todos os pesos por $\\bar{w} = 14{,}87$.}\\\\",
         "\\end{tabular}",
         "\\end{table}",
         "",
@@ -562,7 +544,7 @@ def plot_erdos_renyi_comparison(
                     da Razão de Rigidez S(A) e do Número de Condicionamento kappa_2(A) entre o
                     Conectoma Real (Drosophila PB), Erdős–Rényi Pesos Embaralhados (G_ER-shuf)
                     e Erdős–Rényi Peso Uniforme (G_ER-unif), explicitando os fatores de queda
-                    (3,30x em S e 7,03x em kappa_2) e a decomposição topologia de hubs vs. pesos.
+                    (3,30x em S e 7,03x em kappa_2) entre os três regimes de rede.
       - Painel (b): Perfil ordenado de grau de entrada d_(k) (e fronteira crítica d ≈ 1999
                     para Euler Explícito em h = 1,00 ms) contrastando os mega-hubs biológicos
                     LPsP (d_1 = 3708) com as distribuições estreitas Erdős–Rényi centradas na
@@ -790,7 +772,7 @@ def plot_erdos_renyi_comparison(
             text_label,
             ha="center",
             va="bottom",
-            fontsize=7.7,
+            fontsize=7.0,
             fontweight="bold",
             color=edge_color,
             bbox=dict(
@@ -812,7 +794,7 @@ def plot_erdos_renyi_comparison(
         y_top=4650.0,
         text_label=(
             f"Queda total: ↓ {_fmt_pt_float(dec_s['factor_total'], 2)}× (−{_fmt_pt_float(dec_s['pct_reduction_total_vs_real'], 1)}%)\n"
-            f"Hubs: {_fmt_pt_float(dec_s['share_of_excess_topology_pct'], 1)}% | Pesos: {_fmt_pt_float(dec_s['share_of_excess_weights_pct'], 1)}%"
+            f"Real: {_fmt_int_pt(s_vals[0])} → ER-shuf: {_fmt_int_pt(s_vals[1])} → ER-unif: {_fmt_int_pt(s_vals[2])}"
         ),
         edge_color="#8c2d04",
         bg_color="#fff7ec",
@@ -828,7 +810,7 @@ def plot_erdos_renyi_comparison(
         y_top=9000.0,
         text_label=(
             f"Queda total: ↓ {_fmt_pt_float(dec_k['factor_total'], 2)}× (−{_fmt_pt_float(dec_k['pct_reduction_total_vs_real'], 1)}%)\n"
-            f"Hubs + não-normalidade: {_fmt_pt_float(dec_k['share_of_excess_topology_pct'], 1)}%"
+            f"Real: {_fmt_int_pt(k_vals[0])} → ER-shuf: {_fmt_int_pt(k_vals[1])} → ER-unif: {_fmt_int_pt(k_vals[2])}"
         ),
         edge_color="#7f0000",
         bg_color="#fff5f0",
@@ -837,7 +819,7 @@ def plot_erdos_renyi_comparison(
     # Caixa de destaque sobre o mecanismo físico de sigma_min no condicionamento
     ax1.text(
         0.025,
-        0.655,
+        0.675,
         f"Por que $\\kappa_2(A)$ cai {_fmt_pt_float(dec_k['factor_total'], 2)}× vs. {_fmt_pt_float(dec_s['factor_total'], 2)}× em $S(A)$?\n"
         f"• Real: $\\sigma_{{\\min}} = {_fmt_pt_math(real['sigma_min'], 3)}$ ($\\kappa_2/S = {_fmt_pt_math(real['cond_to_stiffness_ratio'], 2)}\\times$)\n"
         f"• ER-shuf: $\\sigma_{{\\min}} = {_fmt_pt_math(shuf_m['sigma_min']['mean'], 3)}$ ($\\kappa_2/S = {_fmt_pt_math(shuf_m['cond_to_stiffness_ratio']['mean'], 2)}\\times$)\n"
@@ -860,7 +842,7 @@ def plot_erdos_renyi_comparison(
         fontsize=9.3,
         fontweight="bold",
     )
-    ax1.set_xlim(-0.48, 1.63)
+    ax1.set_xlim(-0.52, 1.72)
     ax1.set_ylim(0.0, 10550.0)
     ax1.set_ylabel("Magnitude adimensional ($S(A)$ e $\\kappa_2(A)$)")
     ax1.set_title(
@@ -1045,7 +1027,7 @@ def plot_erdos_renyi_comparison(
     ax2_inset.set_facecolor("white")
 
     t_ms = exp_data["t_test_grid_ms"]
-    # Pula t = 0 (onde erro é exatamente 0) para escala log10 limpa
+    # Pula t = 0 (onde erro é nulo) para escala log10 limpa
     t_nz = t_ms[1:]
     err_real_nz = real["ee_test_err_inf_grid"][1:]
     err_shuf_mean_nz = shuf_agg["ee_test_err_inf_mean_grid"][1:]

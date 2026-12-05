@@ -75,8 +75,6 @@ def main() -> None:
         ("sigma_max(A)", "sigma_max", 2),
         ("Condition Number kappa_2(A)", "cond_2_A", 2),
         ("kappa_2(A) / S(A)", "cond_to_stiffness_ratio", 3),
-        ("Non-normality ||[A,A^T]||", "non_normality_commutator", 5),
-        ("Henrici departure", "henrici_departure", 4),
         ("max |Im(lambda)| (rad/s)", "max_imag_abs", 2),
         ("h_crit_EE (ms)", "h_crit_euler_ms", 4),
         ("h_crit_RK4 (ms)", "h_crit_rk4_ms", 4),
@@ -98,7 +96,7 @@ def main() -> None:
             f"{rat_s:8.2f}x | {rat_u:8.2f}x"
         )
 
-    print("\n--- 2. Decomposição da Rigidez e Condicionamento (Topologia de Hubs vs. Pesos) ---")
+    print("\n--- 2. Contrastes Descritivos (Real -> ER-shuf -> ER-unif) ---")
     for key, title in [
         ("stiffness_ratio_S", "Razão de Rigidez S(A)"),
         ("cond_2_A", "Número de Condicionamento kappa_2(A)"),
@@ -109,11 +107,8 @@ def main() -> None:
             f"  {title}:"
             f"\n    Real = {d['real_value']:.2f} -> ER-shuf = {d['er_shuffled_mean']:.2f} "
             f"-> ER-unif = {d['er_uniform_mean']:.2f}"
-            f"\n    Fator total = {d['factor_total']:.2f}x = "
-            f"{d['factor_topology']:.2f}x (hubs) * {d['factor_weights']:.2f}x (cauda de pesos)"
-            f"\n    Participação no excesso (Real - ER-unif = {d['excess_above_uniform']:.2f}): "
-            f"Topologia de hubs = {d['share_of_excess_topology_pct']:.1f}% | "
-            f"Heterogeneidade de pesos = {d['share_of_excess_weights_pct']:.1f}%"
+            f"\n    Queda total = {d['factor_total']:.2f}x (-{d['pct_reduction_total_vs_real']:.1f}%) | "
+            f"Real/ER-shuf = {d['factor_topology']:.2f}x | ER-shuf/ER-unif = {d['factor_weights']:.2f}x"
         )
 
     print(
@@ -142,7 +137,7 @@ def main() -> None:
         csv_path=ROOT_DIR / "results" / "tables" / "tab5_erdos_renyi_control.csv",
         tex_path=ROOT_DIR / "results" / "tables" / "tab5_erdos_renyi_control.tex",
     )
-    print(f"\n[Tabelas exportadas]\n  - {csv_path}\n  - {tex_path}")
+    print(f"\n[Tabelas exportadas]\n  - {csv_path.as_posix()}\n  - {tex_path.as_posix()}")
 
     fig_paths = plot_erdos_renyi_comparison(
         exp_data,
@@ -154,7 +149,7 @@ def main() -> None:
     )
     print("[Figura 6 gerada em 300 DPI]")
     for path in fig_paths:
-        print(f"  - {path}")
+        print(f"  - {path.as_posix()}")
 
 
 if __name__ == "__main__":
