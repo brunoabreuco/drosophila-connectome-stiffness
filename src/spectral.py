@@ -484,7 +484,7 @@ def plot_eigenvalues_and_gershgorin(
     """
     Gera a Figura 2 (300 DPI, qualidade de publicação em português):
       - Painel (a): Espectro de autovalores sigma(A) no plano complexo sobreposto aos
-                    Discos de Gershgorin D_i (N = 120), destacando os dois modos ultra-rápidos
+                    Discos de Gershgorin D_i (N = 120), destacando os dois modos mais rápidos
                     dos mega-hubs LPsP, o aglomerado oscilatório complexo (Delta7/EPG/PEN)
                     e um zoom (inset) nos modos complexos e nos modos lentos próximos a -epsilon = -1,0.
       - Painel (b): Relação de escalonamento entre a condutância sináptica biológica de entrada
@@ -646,8 +646,8 @@ def plot_eigenvalues_and_gershgorin(
     # Anotações no Painel (a)
     ax1.annotate(
         f"Modos rápidos (Mega-hubs LPsP)\n"
-        f"$\\lambda_1 = {re_eigs[0]:.1f}$, $\\lambda_2 = {re_eigs[1]:.1f}\\,\\mathrm{{s}}^{{-1}}$\n"
-        f"($\\tau_{{\\min}} = {analysis['tau_min_ms']:.2f}\\,\\mathrm{{ms}}$)",
+        + f"$\\lambda_1 = {re_eigs[0]:.2f}$, $\\lambda_2 = {re_eigs[1]:.2f}\\,\\mathrm{{s}}^{{-1}}$\n".replace(".", ",")
+        + f"($\\tau_{{\\min}} = {analysis['tau_min_ms']:.2f}\\,\\mathrm{{ms}}$)",
         xy=(re_eigs[0], 0.0),
         xytext=(-7520.0, 2400.0),
         fontsize=7.7,

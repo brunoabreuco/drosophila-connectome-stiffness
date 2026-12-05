@@ -398,7 +398,7 @@ def _neuron_class_color(neuron_type: str) -> str:
     if neuron_type == "LPsP":
         return "#d62728"  # Vermelho intenso (Mega-hubs LPsP)
     if neuron_type.startswith("Delta7"):
-        return "#ff7f0e"  # Laranja escuro (Hubs inibitórios locais Delta7)
+        return "#ff7f0e"  # Laranja escuro (Interneurônios locais Delta7; modelo linear usa W >= 0)
     if neuron_type.startswith("EPG"):
         return "#1f77b4"  # Azul clássico (Neurônios de bússola EPG)
     if neuron_type.startswith("PEN"):
