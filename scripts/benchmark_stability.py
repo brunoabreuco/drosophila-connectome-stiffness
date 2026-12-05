@@ -85,7 +85,7 @@ def main() -> None:
         step_sizes=DEFAULT_BENCHMARK_STEP_SIZES,
     )
 
-    print("\n--- 2. Benchmark de Custo Computacional em T = 1,0 s (média de 15 execuções após warm-up) ---")
+    print("\n--- 2. Benchmark de Custo Computacional em T = 1,0 s (mediana de 15 execuções após warm-up) ---")
     hdr_cost = (
         f"{'h (ms)':>7s} | {'Passos K':>8s} | {'EE (ms)':>9s} | {'RK4 (ms)':>9s} | "
         f"{'EI solve':>10s} | {'EI LU':>9s} | {'Speedup EI':>10s} | "

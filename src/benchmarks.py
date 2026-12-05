@@ -281,7 +281,7 @@ def _measure_execution_time_ms(
 ) -> Tuple[np.ndarray, float, float]:
     """
     Executa `n_warmup` aquecimentos seguidos de `n_repeats` medições cronometradas
-    com `time.perf_counter()`, retornando (resultado, tempo_medio_ms, desvio_padrao_ms).
+    com `time.perf_counter()`, retornando (resultado, tempo_mediano_ms, desvio_padrao_ms).
     """
     kw = kwargs if kwargs is not None else {}
     result = None
@@ -693,16 +693,16 @@ def plot_stability_explosion(
         {
             "font.family": "sans-serif",
             "font.sans-serif": ["DejaVu Sans", "Arial", "Helvetica"],
-            "font.size": 10,
-            "axes.titlesize": 11.2,
-            "axes.labelsize": 10.2,
+            "font.size": 10.5,
+            "axes.titlesize": 11.5,
+            "axes.labelsize": 10.5,
         }
     )
 
     fig, (ax1, ax2) = plt.subplots(
-        1, 2, figsize=(14.5, 6.5), gridspec_kw={"width_ratios": [1.10, 1.10]}
+        1, 2, figsize=(14.5, 6.4), gridspec_kw={"width_ratios": [1.10, 1.10]}
     )
-    fig.subplots_adjust(wspace=0.25, top=0.81, bottom=0.13, left=0.06, right=0.97)
+    fig.subplots_adjust(wspace=0.24, top=0.82, bottom=0.13, left=0.06, right=0.97)
 
     # =========================================================================
     # Painel (a): Explosão Numérica vs. Estabilidade Incondicional em N = 120
@@ -732,8 +732,8 @@ def plot_stability_explosion(
         x_exact_fine[:, hub_idx],
         color="#111111",
         linestyle="-",
-        linewidth=2.5,
-        label="Solução Exata $\\mathbf{x}(t) = e^{At}\\mathbf{x}_0$ (Hub LPsP, $d_{\\mathrm{in}}=3708$)",
+        linewidth=2.4,
+        label="Exata $e^{At}\\mathbf{x}_0$",
         zorder=4,
     )
 
@@ -748,7 +748,7 @@ def plot_stability_explosion(
         markerfacecolor="white",
         markeredgecolor="#1f77b4",
         markeredgewidth=1.5,
-        label="Euler Implícito ($h = 1,00\\,\\mathrm{ms}$, $|R_{\\mathrm{EI}}| = 0,212 < 1$, Estável)",
+        label="Euler Impl. ($|R| = 0{,}212$, estável)",
         zorder=6,
     )
     ax1.plot(
@@ -761,7 +761,7 @@ def plot_stability_explosion(
         markerfacecolor="#ff7f0e",
         markeredgecolor="white",
         markeredgewidth=0.5,
-        label="Trapézio / Crank-Nicolson ($h = 1,00\\,\\mathrm{ms}$, $|R_{\\mathrm{CN}}| = 0,301 < 1$, Estável)",
+        label="Crank–Nicolson ($|R| = 0{,}301$, estável)",
         zorder=5,
     )
 
@@ -776,7 +776,7 @@ def plot_stability_explosion(
         markerfacecolor="#d62728",
         markeredgecolor="white",
         markeredgewidth=0.5,
-        label="Euler Explícito ($h = 1,00\\,\\mathrm{ms}$, $R_{\\mathrm{EE}} = -2,723$, Explode!)",
+        label="Euler Expl. ($R = -2{,}723$, explode)",
         zorder=7,
     )
     ax1.plot(
@@ -789,79 +789,58 @@ def plot_stability_explosion(
         markerfacecolor="#2ca02c",
         markeredgecolor="white",
         markeredgewidth=0.5,
-        label="RK4 Explícito ($h = 1,00\\,\\mathrm{ms}$, $R_{\\mathrm{RK4}} = +3,611$, Explode!)",
+        label="RK4 Expl. ($R = +3{,}611$, explode)",
         zorder=7,
     )
 
-    # Anotação da explosão alternada do Euler Explícito (R_EE = -2,723 < -1) apontando para o pico positivo em t = 3 ms
+    # Anotação concisa da explosão oscilatória do Euler Explícito
     y_ee_step3 = float(traj_ee_1ms[3, hub_idx])
-    y_ee_step4 = float(traj_ee_1ms[4, hub_idx])
     ax1.annotate(
-        "Explosão oscilatória do Euler Explícito\n"
-        f"$R_{{\\mathrm{{EE}}}}(h\\lambda_1) = -2,723$ ($|R| > 1$)\n"
-        f"$x_1(3\\,\\mathrm{{ms}}) = +{y_ee_step3:.2f},\\; x_1(4\\,\\mathrm{{ms}}) = {y_ee_step4:.2f}$".replace(".", ","),
+        "EE: explosão oscilatória\n($R_{\\mathrm{EE}} = -2{,}723$)",
         xy=(3.0, y_ee_step3),
-        xytext=(0.15, 0.62),
-        fontsize=7.3,
+        xytext=(0.18, 0.72),
+        fontsize=8.3,
         fontweight="bold",
         color="#990000",
         arrowprops=dict(arrowstyle="->", color="#990000", lw=1.25),
-        bbox=dict(boxstyle="round,pad=0.24", facecolor="#fff5f0", edgecolor="#d62728", alpha=0.95),
+        bbox=dict(boxstyle="round,pad=0.25", facecolor="#fff5f0", edgecolor="#d62728", alpha=0.94),
         zorder=9,
     )
 
-    # Anotação da explosão monotônica do RK4 Explícito (R_RK4 = +3,611 > 1) apontando para t = 3 ms no quadrante inferior esquerdo
+    # Anotação concisa da explosão monotônica do RK4 Explícito
     y_rk4_step3 = float(traj_rk4_1ms[3, hub_idx])
     ax1.annotate(
-        "Explosão monotônica do RK4 Explícito\n"
-        f"$R_{{\\mathrm{{RK4}}}}(h\\lambda_1) = +3,611$ ($h > h_{{\\mathrm{{crit, RK4}}}}$)\n"
-        f"$x_1(3\\,\\mathrm{{ms}}) = {y_rk4_step3:.2f} \\to -\\infty$".replace(".", ","),
+        "RK4: explosão monotônica\n($R_{\\mathrm{RK4}} = +3{,}611$)",
         xy=(3.0, y_rk4_step3),
-        xytext=(0.15, -0.58),
-        fontsize=7.3,
+        xytext=(0.18, -0.58),
+        fontsize=8.3,
         fontweight="bold",
         color="#005a32",
         arrowprops=dict(arrowstyle="->", color="#005a32", lw=1.25),
-        bbox=dict(boxstyle="round,pad=0.24", facecolor="#f7fcf5", edgecolor="#2ca02c", alpha=0.95),
-        zorder=9,
-    )
-
-    # Anotação da estabilidade dos métodos implícitos acompanhando a solução exata
-    y_ex_6ms = float(exact_matrix_exponential(A_arr, x0_arr, 0.006)[hub_idx])
-    ax1.annotate(
-        "Euler Implícito e Trapézio/CN estáveis\n"
-        "seguem o equilíbrio dinâmico ($e^{At}\\mathbf{x}_0$)",
-        xy=(6.0, y_ex_6ms),
-        xytext=(4.55, -0.34),
-        fontsize=7.4,
-        fontweight="bold",
-        color="#08519c",
-        arrowprops=dict(arrowstyle="->", color="#08519c", lw=1.2),
-        bbox=dict(boxstyle="round,pad=0.24", facecolor="#f0f8ff", edgecolor="#1f77b4", alpha=0.95),
+        bbox=dict(boxstyle="round,pad=0.25", facecolor="#f7fcf5", edgecolor="#2ca02c", alpha=0.94),
         zorder=9,
     )
 
     ax1.set_xlim(-0.25, 10.35)
     ax1.set_ylim(-1.05, 1.08)
     ax1.set_title(
-        "(a) Trajetórias do Mega-Hub LPsP ($N = 120$) em $h = 1,00\\,\\mathrm{ms} > h_{\\mathrm{crit}}$",
+        "(a) Trajetórias do Hub LPsP ($N = 120$, $h = 1{,}00\\,\\mathrm{ms}$)",
         fontweight="bold",
-        pad=14,
+        pad=12,
     )
     ax1.set_xlabel("Tempo $t$ [$\\mathrm{ms}$]")
-    ax1.set_ylabel("Atividade do Hub dominante $x_1(t)$ [LPsP(PB13)_R]")
+    ax1.set_ylabel("Atividade do Hub dominante $x_1(t)$")
     ax1.grid(True, linestyle=":", alpha=0.45)
     ax1.legend(
         loc="lower right",
-        fontsize=6.65,
+        fontsize=8.0,
         framealpha=0.95,
-        borderpad=0.30,
-        labelspacing=0.26,
+        borderpad=0.35,
+        labelspacing=0.28,
     )
 
-    # Inset no Painel (a): Passo intermediário h = 0,60 ms (h_crit_EE < 0,60 < h_crit_RK4)
-    # Posicionado no quadrante superior direito livre (t in [4.7, 10] ms, y in [0.36, 1.03])
-    ax1_inset = ax1.inset_axes([0.52, 0.60, 0.44, 0.35])
+    # Inset no Painel (a): Passo intermediário h = 0,60 ms (mesma codificação de cores da legenda principal)
+    ax1_inset = ax1.inset_axes([0.52, 0.62, 0.44, 0.33])
     ax1_inset.set_zorder(10)
     h_mid = 6.0e-4  # 0,60 ms
     n_mid = 14      # até 8,4 ms
@@ -874,32 +853,23 @@ def plot_stability_explosion(
     m_cn = implicit_trapezoidal(A_arr, x0_arr, h_mid, n_mid)[:, hub_idx]
     m_ie = implicit_euler(A_arr, x0_arr, h_mid, n_mid)[:, hub_idx]
 
-    ax1_inset.plot(t_mid_fine * 1000.0, x_mid_exact, color="#111111", lw=1.8, label="Exata")
-    ax1_inset.plot(t_mid_ms, m_ee, "--o", color="#d62728", markersize=3.2, lw=1.1, label="EE (explode)")
-    ax1_inset.plot(t_mid_ms, m_rk4, "-D", color="#2ca02c", markersize=3.0, lw=1.2, label="RK4 (estável)")
-    ax1_inset.plot(t_mid_ms, m_cn, ":^", color="#ff7f0e", markersize=3.2, lw=1.1, label="CN (estável)")
-    ax1_inset.plot(t_mid_ms, m_ie, "--s", color="#1f77b4", markersize=2.8, lw=1.0, label="EI (estável)")
+    ax1_inset.plot(t_mid_fine * 1000.0, x_mid_exact, color="#111111", lw=1.8)
+    ax1_inset.plot(t_mid_ms, m_ee, "--o", color="#d62728", markersize=3.4, lw=1.2)
+    ax1_inset.plot(t_mid_ms, m_rk4, "-D", color="#2ca02c", markersize=3.0, lw=1.2)
+    ax1_inset.plot(t_mid_ms, m_cn, ":^", color="#ff7f0e", markersize=3.2, lw=1.1)
+    ax1_inset.plot(t_mid_ms, m_ie, "--s", color="#1f77b4", markersize=2.8, lw=1.0)
     ax1_inset.set_xlim(-0.2, 8.6)
-    ax1_inset.set_ylim(-0.32, 0.48)
+    ax1_inset.set_ylim(-0.32, 0.44)
     ax1_inset.set_title(
-        "Regime Intermediário $h = 0,60\\,\\mathrm{ms}$\n($h_{\\mathrm{crit,EE}} < 0,60 < h_{\\mathrm{crit,RK4}}$: só EE diverge)",
-        fontsize=6.5,
+        "Regime $h = 0{,}60\\,\\mathrm{ms}$ (só EE diverge)",
+        fontsize=7.8,
         fontweight="bold",
-        pad=2.5,
+        pad=3,
     )
-    ax1_inset.set_xlabel("$t$ [$\\mathrm{ms}$]", fontsize=6.0, labelpad=1)
-    ax1_inset.set_ylabel("$x_1(t)$", fontsize=6.0, labelpad=1)
-    ax1_inset.tick_params(labelsize=5.7)
+    ax1_inset.set_xlabel("$t$ [$\\mathrm{ms}$]", fontsize=7.2, labelpad=1)
+    ax1_inset.set_ylabel("$x_1(t)$", fontsize=7.2, labelpad=1)
+    ax1_inset.tick_params(labelsize=6.8)
     ax1_inset.grid(True, linestyle=":", alpha=0.45)
-    ax1_inset.legend(
-        loc="upper left",
-        fontsize=5.3,
-        ncol=2,
-        framealpha=0.92,
-        borderpad=0.2,
-        handletextpad=0.3,
-        columnspacing=0.6,
-    )
 
     # =========================================================================
     # Painel (b): Fator de Amplificação |R(h * lambda_1)| vs. Passo h (ms)
@@ -921,7 +891,7 @@ def plot_stability_explosion(
         color="#111111",
         linestyle="-",
         linewidth=1.6,
-        label="Fronteira de Estabilidade Absoluta $|R(h\\lambda_1)| = 1$",
+        label="Limite $|R(h\\lambda_1)| = 1$",
         zorder=4,
     )
 
@@ -932,7 +902,7 @@ def plot_stability_explosion(
         color="#d62728",
         linestyle="--",
         linewidth=2.1,
-        label="Euler Explícito $|R_{\\mathrm{EE}}(z)| = |1 + z|$ (condicional)",
+        label="Euler Expl. ($|1 + z|$)",
         zorder=5,
     )
     ax2.plot(
@@ -941,7 +911,7 @@ def plot_stability_explosion(
         color="#2ca02c",
         linestyle="-.",
         linewidth=2.1,
-        label="RK4 Explícito $|R_{\\mathrm{RK4}}(z)| = |\\sum_{m=0}^4 z^m/m!|$ (condicional)",
+        label="RK4 Expl. (condicional)",
         zorder=5,
     )
     ax2.plot(
@@ -950,7 +920,7 @@ def plot_stability_explosion(
         color="#ff7f0e",
         linestyle="-",
         linewidth=2.1,
-        label="Trapézio / CN $|R_{\\mathrm{CN}}(z)| = |\\frac{1+z/2}{1-z/2}| < 1$ ($A$-estável, $|R|\\to 1$)",
+        label="Crank–Nicolson ($A$-estável, $|R|\\to 1$)",
         zorder=6,
     )
     ax2.plot(
@@ -959,7 +929,7 @@ def plot_stability_explosion(
         color="#1f77b4",
         linestyle="-",
         linewidth=2.2,
-        label="Euler Implícito $|R_{\\mathrm{EI}}(z)| = |\\frac{1}{1-z}| < 1$ ($L$-estável, $|R|\\to 0$)",
+        label="Euler Impl. ($L$-estável, $|R|\\to 0$)",
         zorder=6,
     )
 
@@ -976,10 +946,10 @@ def plot_stability_explosion(
     ax2.axvline(h_crit_rk4_ms, color="#2ca02c", linestyle=":", linewidth=1.4, zorder=3)
 
     ax2.annotate(
-        f"$h_{{\\mathrm{{crit, EE}}}} = {h_crit_ee_ms:.3f}\\,\\mathrm{{ms}}$\n($2/|\\lambda_1|$)".replace(".", ","),
+        f"$h_{{\\mathrm{{crit, EE}}}} = {h_crit_ee_ms:.3f}\\,\\mathrm{{ms}}$".replace(".", "{,}"),
         xy=(h_crit_ee_ms, 1.0),
-        xytext=(1.12, 1.18),
-        fontsize=7.4,
+        xytext=(1.18, 1.18),
+        fontsize=8.3,
         fontweight="bold",
         color="#990000",
         arrowprops=dict(arrowstyle="->", color="#990000", lw=1.15),
@@ -987,10 +957,10 @@ def plot_stability_explosion(
         zorder=9,
     )
     ax2.annotate(
-        f"$h_{{\\mathrm{{crit, RK4}}}} = {h_crit_rk4_ms:.3f}\\,\\mathrm{{ms}}$\n($2,785/|\\lambda_1|$)".replace(".", ","),
+        f"$h_{{\\mathrm{{crit, RK4}}}} = {h_crit_rk4_ms:.3f}\\,\\mathrm{{ms}}$".replace(".", "{,}"),
         xy=(h_crit_rk4_ms, 1.0),
-        xytext=(1.12, 1.65),
-        fontsize=7.4,
+        xytext=(1.18, 1.62),
+        fontsize=8.3,
         fontweight="bold",
         color="#005a32",
         arrowprops=dict(arrowstyle="->", color="#005a32", lw=1.15),
@@ -998,16 +968,16 @@ def plot_stability_explosion(
         zorder=9,
     )
 
-    # Anotação do contraste L-estabilidade vs. A-estabilidade em h = 5,00 ms (z = -18,61)
+    # Anotação concisa do contraste L-estável vs. A-estável em h = 5,00 ms
     r_ie_5ms = float(abs(amplification_factor_implicit_euler(0.005 * lam1_real)))
     r_cn_5ms = float(amplification_factor_trapezoidal(0.005 * lam1_real))
+    r_cn_5ms_s = f"{r_cn_5ms:.3f}".replace(".", "{,}")
+    r_ie_5ms_s = f"{r_ie_5ms:.3f}".replace(".", "{,}")
     ax2.annotate(
-        f"Contraste em passo rígido $h = 5,00\\,\\mathrm{{ms}}$ ($z_1 = -18,61$):\n"
-        f"• Trapézio ($A$-estável): $R_{{\\mathrm{{CN}}}} = {r_cn_5ms:.3f}$ (oscilação amortecida)\n"
-        f"• Euler Impl. ($L$-estável): $R_{{\\mathrm{{EI}}}} = +{r_ie_5ms:.3f}$ (amortecimento forte)".replace(".", ","),
+        f"$h = 5\\,\\mathrm{{ms}}$: $R_{{\\mathrm{{CN}}}} = {r_cn_5ms_s}$ vs. $R_{{\\mathrm{{EI}}}} = +{r_ie_5ms_s}$",
         xy=(5.0, r_ie_5ms),
-        xytext=(1.42, 0.22),
-        fontsize=7.2,
+        xytext=(1.65, 0.30),
+        fontsize=8.2,
         color="#08306b",
         fontweight="bold",
         arrowprops=dict(arrowstyle="->", color="#08306b", lw=1.15),
@@ -1016,42 +986,40 @@ def plot_stability_explosion(
     )
 
     ax2.text(
-        3.25,
-        1.35,
-        "REGIÃO INSTÁVEL\n$|R(h\\lambda_1)| > 1$ (Explosão)",
-        fontsize=7.6,
+        3.55,
+        1.25,
+        "Região instável ($|R| > 1$)",
+        fontsize=8.5,
         fontweight="bold",
         color="#990000",
         ha="center",
-        bbox=dict(boxstyle="round,pad=0.22", facecolor="#ffe6e6", edgecolor="#d62728", alpha=0.92),
     )
     ax2.text(
-        4.15,
-        0.54,
-        "REGIÃO ESTÁVEL\n$|R(h\\lambda_1)| \\leq 1$ (Amortecimento)",
-        fontsize=7.6,
+        4.05,
+        0.52,
+        "Região estável ($|R| \\leq 1$)",
+        fontsize=8.5,
         fontweight="bold",
         color="#005a32",
         ha="center",
-        bbox=dict(boxstyle="round,pad=0.22", facecolor="#e6f5ea", edgecolor="#2ca02c", alpha=0.92),
     )
 
     ax2.set_xlim(0.0, 5.3)
     ax2.set_ylim(0.0, 3.35)
     ax2.set_title(
-        "(b) Fator de Amplificação $|R(h\\lambda_1)|$ no Modo Rápido ($\\lambda_1 = -3722,86\\,\\mathrm{s}^{-1}$)",
+        "(b) Fator de Amplificação $|R(h\\lambda_1)|$ ($\\lambda_1 = -3722{,}86\\,\\mathrm{s}^{-1}$)",
         fontweight="bold",
-        pad=14,
+        pad=12,
     )
     ax2.set_xlabel("Passo de integração $h$ [$\\mathrm{ms}$]")
-    ax2.set_ylabel("Fator de amplificação modal $|R(h\\lambda_1)|$ por passo")
+    ax2.set_ylabel("Fator de amplificação $|R(h\\lambda_1)|$")
     ax2.grid(True, linestyle=":", alpha=0.45)
     ax2.legend(
         loc="upper right",
-        fontsize=6.7,
+        fontsize=8.0,
         framealpha=0.95,
-        borderpad=0.3,
-        labelspacing=0.25,
+        borderpad=0.35,
+        labelspacing=0.26,
     )
 
     fig.suptitle(
@@ -1111,16 +1079,16 @@ def plot_computational_cost(
         {
             "font.family": "sans-serif",
             "font.sans-serif": ["DejaVu Sans", "Arial", "Helvetica"],
-            "font.size": 10,
-            "axes.titlesize": 11.2,
-            "axes.labelsize": 10.2,
+            "font.size": 10.5,
+            "axes.titlesize": 11.5,
+            "axes.labelsize": 10.5,
         }
     )
 
     fig, (ax1, ax2) = plt.subplots(
-        1, 2, figsize=(14.5, 6.5), gridspec_kw={"width_ratios": [1.10, 1.10]}
+        1, 2, figsize=(14.5, 6.4), gridspec_kw={"width_ratios": [1.10, 1.10]}
     )
-    fig.subplots_adjust(wspace=0.25, top=0.81, bottom=0.13, left=0.06, right=0.97)
+    fig.subplots_adjust(wspace=0.24, top=0.82, bottom=0.13, left=0.06, right=0.97)
 
     h_ms_all = np.array([row["h_ms"] for row in bench_rows], dtype=np.float64)
     ie_solve_all = np.array([row["ie_solve_ms"] for row in bench_rows], dtype=np.float64)
@@ -1155,7 +1123,7 @@ def plot_computational_cost(
         markerfacecolor="white",
         markeredgecolor="#a63603",
         markeredgewidth=1.4,
-        label="Trapézio / CN sem cache (np.linalg.solve, $\\mathcal{O}(K N^3)$)",
+        label="CN sem cache (solve, $\\mathcal{O}(KN^3)$)",
         zorder=5,
     )
     ax1.plot(
@@ -1168,7 +1136,7 @@ def plot_computational_cost(
         markerfacecolor="white",
         markeredgecolor="#08519c",
         markeredgewidth=1.4,
-        label="Euler Implícito sem cache (np.linalg.solve, $\\mathcal{O}(K N^3)$)",
+        label="EI sem cache (solve, $\\mathcal{O}(KN^3)$)",
         zorder=5,
     )
     ax1.plot(
@@ -1181,7 +1149,7 @@ def plot_computational_cost(
         markerfacecolor="#ff7f0e",
         markeredgecolor="white",
         markeredgewidth=0.6,
-        label="Trapézio / CN pré-fatorado (lu_factor + lu_solve, $\\mathcal{O}(N^3 + K N^2)$)",
+        label="CN pré-fatorado ($LU$, $\\mathcal{O}(N^3 + KN^2)$)",
         zorder=7,
     )
     ax1.plot(
@@ -1194,7 +1162,7 @@ def plot_computational_cost(
         markerfacecolor="#1f77b4",
         markeredgecolor="white",
         markeredgewidth=0.6,
-        label="Euler Implícito pré-fatorado (lu_factor + lu_solve, $\\mathcal{O}(N^3 + K N^2)$)",
+        label="EI pré-fatorado ($LU$, $\\mathcal{O}(N^3 + KN^2)$)",
         zorder=7,
     )
     ax1.plot(
@@ -1207,7 +1175,7 @@ def plot_computational_cost(
         markerfacecolor="#2ca02c",
         markeredgecolor="white",
         markeredgewidth=0.6,
-        label="RK4 Explícito (estável apenas para $h \\leq 0,748\\,\\mathrm{ms}$)",
+        label="RK4 Expl. ($h \\leq 0{,}748\\,\\mathrm{ms}$)",
         zorder=6,
     )
     ax1.plot(
@@ -1220,61 +1188,59 @@ def plot_computational_cost(
         markerfacecolor="#d62728",
         markeredgecolor="white",
         markeredgewidth=0.6,
-        label="Euler Explícito (estável apenas para $h \\leq 0,537\\,\\mathrm{ms}$)",
+        label="Euler Expl. ($h \\leq 0{,}537\\,\\mathrm{ms}$)",
         zorder=6,
     )
 
-    # Anotação do Speedup da pré-fatoração LU em h = 0,25 ms (K = 4000)
+    # Anotação concisa do speedup LU em K = 4000
     row_fino = bench_rows[0]
     row_largo = bench_rows[-1]
 
     ax1.annotate(
-        f"Aceleração por Pré-Fatoração $LU$ ($K = {row_fino['n_steps_total']}$):\n"
-        f"• Trapézio/CN: ${row_fino['cn_solve_ms']:.1f}\\,\\mathrm{{ms}} \\to {row_fino['cn_lu_ms']:.1f}\\,\\mathrm{{ms}}$ "
-        f"($\\mathbf{{{row_fino['cn_speedup']:.1f}\\times}}$)\n"
-        f"• Euler Impl.: ${row_fino['ie_solve_ms']:.1f}\\,\\mathrm{{ms}} \\to {row_fino['ie_lu_ms']:.1f}\\,\\mathrm{{ms}}$ "
-        f"($\\mathbf{{{row_fino['ie_speedup']:.1f}\\times}}$)".replace(".", ","),
+        f"Pré-fatoração $LU$ ($K = {row_fino['n_steps_total']}$):\n"
+        f"EI: $\\mathbf{{{row_fino['ie_speedup']:.1f}\\times}}$  |  CN: $\\mathbf{{{row_fino['cn_speedup']:.1f}\\times}}$".replace(".", "{,}"),
         xy=(row_fino["h_ms"], row_fino["cn_lu_ms"]),
-        xytext=(1.05, row_fino["cn_solve_ms"] * 0.62),
-        fontsize=7.2,
+        xytext=(1.15, row_fino["cn_solve_ms"] * 0.72),
+        fontsize=8.4,
         fontweight="bold",
         color="#7f2704",
         arrowprops=dict(arrowstyle="->", color="#7f2704", lw=1.2),
-        bbox=dict(boxstyle="round,pad=0.24", facecolor="#fff7bc", edgecolor="#d95f0e", alpha=0.95),
+        bbox=dict(boxstyle="round,pad=0.28", facecolor="#fff7bc", edgecolor="#d95f0e", alpha=0.95),
         zorder=9,
     )
 
-    # Anotação do ganho de passo largo implícito posicionada acima das curvas tracejadas à direita
+    # Anotação concisa do passo largo implícito h = 10 ms
     row_ee_max_stable = bench_rows[1]  # h = 0,50 ms
     gain_coarse_vs_rk4 = row_ee_max_stable["rk4_time_ms"] / row_largo["cn_lu_ms"]
+    cn_largo_s = f"{row_largo['cn_lu_ms']:.2f}".replace(".", "{,}")
+    gain_s = f"{gain_coarse_vs_rk4:.1f}".replace(".", "{,}")
     ax1.annotate(
-        f"Passo largo implícito ($h = 10\\,\\mathrm{{ms}}$, $K = 100$):\n"
-        f"CN ($LU$) executa em $\\mathbf{{{row_largo['cn_lu_ms']:.2f}\\,\\mathrm{{ms}}}}$\n"
-        f"(${gain_coarse_vs_rk4:.1f}\\times$ mais rápido que RK4 em $h = 0,50\\,\\mathrm{{ms}}$)".replace(".", ","),
+        f"CN ($LU$, $h = 10\\,\\mathrm{{ms}}$): $\\mathbf{{{cn_largo_s}\\,\\mathrm{{ms}}}}$\n"
+        f"(${gain_s}\\times$ vs. RK4 em $0{{,}}50\\,\\mathrm{{ms}}$)",
         xy=(row_largo["h_ms"], row_largo["cn_lu_ms"]),
-        xytext=(2.35, 225.0),
-        fontsize=7.1,
+        xytext=(2.15, 220.0),
+        fontsize=8.3,
         fontweight="bold",
         color="#08519c",
         arrowprops=dict(arrowstyle="->", color="#08519c", lw=1.2),
-        bbox=dict(boxstyle="round,pad=0.24", facecolor="#f0f8ff", edgecolor="#1f77b4", alpha=0.95),
+        bbox=dict(boxstyle="round,pad=0.28", facecolor="#f0f8ff", edgecolor="#1f77b4", alpha=0.95),
         zorder=9,
     )
 
     ax1.text(
-        0.51,
-        row_fino["ie_solve_ms"] * 1.05,
+        0.50,
+        max(ie_solve_all) * 1.15,
         "$h_{\\mathrm{crit,EE}}$",
-        fontsize=7.3,
+        fontsize=8.2,
         fontweight="bold",
         color="#990000",
         ha="right",
     )
     ax1.text(
-        0.78,
-        row_fino["ie_solve_ms"] * 1.05,
+        0.79,
+        max(ie_solve_all) * 1.15,
         "$h_{\\mathrm{crit,RK4}}$",
-        fontsize=7.3,
+        fontsize=8.2,
         fontweight="bold",
         color="#005a32",
         ha="left",
@@ -1285,19 +1251,19 @@ def plot_computational_cost(
     ax1.set_xlim(0.20, 12.5)
     ax1.set_ylim(min(ie_lu_all) * 0.14, max(ie_solve_all) * 2.1)
     ax1.set_title(
-        "(a) Custo de CPU em $T = 1,0\\,\\mathrm{s}$ ($N = 120$): Pré-Fatoração $LU$ vs. solve",
+        "(a) Tempo de CPU em $T = 1{,}0\\,\\mathrm{s}$ ($N = 120$): $LU$ vs. solve",
         fontweight="bold",
-        pad=14,
+        pad=12,
     )
     ax1.set_xlabel("Passo de integração $h$ [$\\mathrm{ms}$] (escala log)")
-    ax1.set_ylabel("Tempo de execução de CPU para $T = 1,0\\,\\mathrm{s}$ [$\\mathrm{ms}$] (escala log)")
+    ax1.set_ylabel("Tempo mediano de CPU [$\\mathrm{ms}$] (escala log)")
     ax1.grid(True, which="both", linestyle=":", alpha=0.45)
     ax1.legend(
         loc="lower left",
-        fontsize=6.6,
+        fontsize=7.9,
         framealpha=0.95,
-        borderpad=0.3,
-        labelspacing=0.24,
+        borderpad=0.32,
+        labelspacing=0.26,
     )
 
     # =========================================================================
@@ -1318,7 +1284,7 @@ def plot_computational_cost(
         markerfacecolor="white",
         markeredgecolor="#a63603",
         markeredgewidth=1.4,
-        label="Trapézio / CN sem cache (solve, $\\mathcal{O}(K N^3)$)",
+        label="CN sem cache (solve)",
         zorder=4,
     )
     ax2.plot(
@@ -1331,7 +1297,7 @@ def plot_computational_cost(
         markerfacecolor="white",
         markeredgecolor="#08519c",
         markeredgewidth=1.4,
-        label="Euler Implícito sem cache (solve, $\\mathcal{O}(K N^3)$)",
+        label="EI sem cache (solve)",
         zorder=4,
     )
     ax2.plot(
@@ -1344,7 +1310,7 @@ def plot_computational_cost(
         markerfacecolor="#ff7f0e",
         markeredgecolor="white",
         markeredgewidth=0.6,
-        label="Trapézio / CN pré-fatorado ($LU$, $\\mathcal{O}(h^2)$, $A$-estável)",
+        label="CN pré-fatorado ($LU$, $\\mathcal{O}(h^2)$)",
         zorder=7,
     )
     ax2.plot(
@@ -1357,7 +1323,7 @@ def plot_computational_cost(
         markerfacecolor="#1f77b4",
         markeredgecolor="white",
         markeredgewidth=0.6,
-        label="Euler Implícito pré-fatorado ($LU$, $\\mathcal{O}(h^1)$, $L$-estável)",
+        label="EI pré-fatorado ($LU$, $\\mathcal{O}(h)$)",
         zorder=7,
     )
     ax2.plot(
@@ -1370,7 +1336,7 @@ def plot_computational_cost(
         markerfacecolor="#2ca02c",
         markeredgecolor="white",
         markeredgewidth=0.6,
-        label="RK4 Explícito ($\\mathcal{O}(h^4)$, restrito a $h \\leq 0,60\\,\\mathrm{ms}$)",
+        label="RK4 Expl. ($\\mathcal{O}(h^4)$, $h \\leq 0{,}60\\,\\mathrm{ms}$)",
         zorder=6,
     )
     ax2.plot(
@@ -1383,51 +1349,33 @@ def plot_computational_cost(
         markerfacecolor="#d62728",
         markeredgecolor="white",
         markeredgewidth=0.6,
-        label="Euler Explícito ($\\mathcal{O}(h^1)$, restrito a $h \\leq 0,50\\,\\mathrm{ms}$)",
+        label="Euler Expl. ($\\mathcal{O}(h)$, $h \\leq 0{,}50\\,\\mathrm{ms}$)",
         zorder=6,
     )
 
-    # Rótulos de passo h nos pontos extremos das curvas com cache LU
+    # Apenas 2 anotações concisas no Painel (b) para máxima legibilidade impressa
     ax2.annotate(
-        f"Trapézio/CN ($LU$, $h = 0,25\\,\\mathrm{{ms}}$)\n"
-        f"$E_\\infty = {row_fino['cn_err_trans_inf']:.2e}$, $t = {row_fino['cn_lu_ms']:.1f}\\,\\mathrm{{ms}}$".replace(".", ","),
-        xy=(row_fino["cn_lu_ms"], row_fino["cn_err_trans_inf"]),
-        xytext=(row_fino["cn_lu_ms"] * 1.15, row_fino["cn_err_trans_inf"] * 0.14),
-        fontsize=7.2,
-        fontweight="bold",
-        color="#a63603",
-        arrowprops=dict(arrowstyle="->", color="#a63603", lw=1.15),
-        bbox=dict(boxstyle="round,pad=0.22", facecolor="#fff5eb", edgecolor="#ff7f0e", alpha=0.94),
-        zorder=9,
-    )
-
-    ax2.annotate(
-        f"RK4 ($h = 0,25\\,\\mathrm{{ms}}$): alta precisão\n"
-        f"($E_\\infty = {row_fino['rk4_err_trans_inf']:.2e}$), mas explode\n"
-        f"se $h > 0,748\\,\\mathrm{{ms}}$ ($|R|>1$)".replace(".", ","),
+        "RK4 ($h = 0{,}25\\,\\mathrm{ms}$): alta precisão\n(explode se $h > 0{,}748\\,\\mathrm{ms}$)",
         xy=(row_fino["rk4_time_ms"], row_fino["rk4_err_trans_inf"]),
-        xytext=(row_fino["rk4_time_ms"] * 1.45, row_fino["rk4_err_trans_inf"] * 0.85),
-        fontsize=7.1,
+        xytext=(row_fino["rk4_time_ms"] * 1.15, row_fino["rk4_err_trans_inf"] * 6.5),
+        fontsize=8.2,
         fontweight="bold",
         color="#005a32",
         arrowprops=dict(arrowstyle="->", color="#005a32", lw=1.15),
-        bbox=dict(boxstyle="round,pad=0.22", facecolor="#f7fcf5", edgecolor="#2ca02c", alpha=0.94),
+        bbox=dict(boxstyle="round,pad=0.26", facecolor="#f7fcf5", edgecolor="#2ca02c", alpha=0.94),
         zorder=9,
     )
 
-    # Anotação do cruzamento A-estável vs L-estável em passos muito largos (h >= 5,0 ms) no transiente
     row_5ms = [r for r in bench_rows if abs(r["h_ms"] - 5.0) < 1e-6][0]
     ax2.annotate(
-        f"Em $h \\geq 5,0\\,\\mathrm{{ms}}$ ($t_{{\\mathrm{{trans}}}} = 10\\,\\mathrm{{ms}}$):\n"
-        f"Euler Impl. ($L$-estável, $E_\\infty = {row_5ms['ie_err_trans_inf']:.3f}$)\n"
-        f"supera CN ($A$-estável, $R_{{\\mathrm{{CN}}}} = -0,806$)".replace(".", ","),
+        "$h \\geq 5\\,\\mathrm{ms}$: EI ($L$-estável)\nsupera CN no transiente",
         xy=(row_5ms["ie_lu_ms"], row_5ms["ie_err_trans_inf"]),
-        xytext=(2.6, 8.0e-5),
-        fontsize=7.1,
+        xytext=(max(min(ie_lu_all) * 0.75, 2.5), 1.0e-4),
+        fontsize=8.2,
         fontweight="bold",
         color="#08306b",
         arrowprops=dict(arrowstyle="->", color="#08306b", lw=1.15),
-        bbox=dict(boxstyle="round,pad=0.22", facecolor="#f0f8ff", edgecolor="#1f77b4", alpha=0.94),
+        bbox=dict(boxstyle="round,pad=0.26", facecolor="#f0f8ff", edgecolor="#1f77b4", alpha=0.94),
         zorder=9,
     )
 
@@ -1436,19 +1384,19 @@ def plot_computational_cost(
     ax2.set_xlim(min(ie_lu_all) * 0.42, max(ie_solve_all) * 2.1)
     ax2.set_ylim(min(rk4_err_trans) * 0.10, 1.5e0)
     ax2.set_title(
-        "(b) Diagrama Trabalho-Precisão: Erro Transiente $E_\\infty$ vs. Tempo de CPU",
+        "(b) Trabalho-Precisão: $E_\\infty(10\\,\\mathrm{ms})$ vs. Tempo de CPU",
         fontweight="bold",
-        pad=14,
+        pad=12,
     )
-    ax2.set_xlabel("Tempo total de CPU para $T = 1,0\\,\\mathrm{s}$ [$\\mathrm{ms}$] (escala log)")
-    ax2.set_ylabel("Erro absoluto máximo no transiente $E_\\infty(t_{\\mathrm{trans}} = 10\\,\\mathrm{ms})$ (escala log)")
+    ax2.set_xlabel("Tempo mediano de CPU para $T = 1{,}0\\,\\mathrm{s}$ [$\\mathrm{ms}$] (escala log)")
+    ax2.set_ylabel("Erro no transiente $E_\\infty(10\\,\\mathrm{ms})$ (escala log)")
     ax2.grid(True, which="both", linestyle=":", alpha=0.45)
     ax2.legend(
         loc="lower left",
-        fontsize=6.6,
+        fontsize=7.9,
         framealpha=0.95,
-        borderpad=0.3,
-        labelspacing=0.24,
+        borderpad=0.32,
+        labelspacing=0.26,
     )
 
     fig.suptitle(

@@ -399,9 +399,9 @@ def plot_eigenvalues_and_gershgorin(
         {
             "font.family": "sans-serif",
             "font.sans-serif": ["DejaVu Sans", "Arial", "Helvetica"],
-            "font.size": 10,
-            "axes.titlesize": 11.3,
-            "axes.labelsize": 10.3,
+            "font.size": 10.5,
+            "axes.titlesize": 11.5,
+            "axes.labelsize": 10.5,
         }
     )
 
@@ -516,7 +516,7 @@ def plot_eigenvalues_and_gershgorin(
         facecolor="#2ca02c",
         edgecolor="black",
         linewidth=0.7,
-        label="Modo lento de consenso ($\\lambda_{120} = -1,0$)",
+        label="Modo lento de consenso ($\\lambda_{120} = -1{,}0$)",
         zorder=8,
     )
 
@@ -524,45 +524,29 @@ def plot_eigenvalues_and_gershgorin(
     ax1.axvline(-1.0, color="#2ca02c", linestyle=":", linewidth=1.2, alpha=0.85, zorder=2)
     ax1.axhline(0.0, color="#444444", linestyle="-", linewidth=0.6, alpha=0.5, zorder=1)
 
-    # Anotações no Painel (a)
+    # Anotações concisas no Painel (a)
     ax1.annotate(
-        f"Modos rápidos (Mega-hubs LPsP)\n"
-        + f"$\\lambda_1 = {re_eigs[0]:.2f}$, $\\lambda_2 = {re_eigs[1]:.2f}\\,\\mathrm{{s}}^{{-1}}$\n".replace(".", "{,}")
-        + f"($\\tau_{{\\min}} = {analysis['tau_min_ms']:.2f}\\,\\mathrm{{ms}}$)".replace(".", "{,}"),
+        "Modos rápidos (LPsP)\n"
+        + f"$\\lambda_1 = {re_eigs[0]:.2f}$, $\\lambda_2 = {re_eigs[1]:.2f}\\,\\mathrm{{s}}^{{-1}}$".replace(".", "{,}"),
         xy=(re_eigs[0], 0.0),
-        xytext=(-7520.0, 2400.0),
-        fontsize=7.7,
+        xytext=(-7520.0, 2350.0),
+        fontsize=8.3,
         fontweight="bold",
         color="#7f0000",
         arrowprops=dict(arrowstyle="->", color="#7f0000", lw=1.2),
-        bbox=dict(boxstyle="round,pad=0.26", facecolor="#fff5f0", edgecolor="#d62728", alpha=0.94),
+        bbox=dict(boxstyle="round,pad=0.28", facecolor="#fff5f0", edgecolor="#d62728", alpha=0.94),
         zorder=9,
     )
 
     ax1.annotate(
-        f"Disco de Gershgorin $\\mathcal{{D}}_{{\\mathrm{{LPsP}}}}$\n"
-        f"$c_1 = -3709,\\; R_1 = 3708$\n"
-        f"Borda esq.: $c_1 - R_1 = -7417$",
-        xy=(-7417.0, 0.0),
-        xytext=(-7580.0, 1050.0),
-        fontsize=7.6,
-        color="#8c2d04",
-        arrowprops=dict(arrowstyle="->", color="#8c2d04", lw=1.15),
-        bbox=dict(boxstyle="round,pad=0.25", facecolor="white", edgecolor="#fd8d3c", alpha=0.94),
-        zorder=9,
-    )
-
-    ax1.annotate(
-        "Tangência comum de todos os discos\n"
-        "$c_i + R_i = -\\epsilon = -1,0\\,\\mathrm{s}^{-1}$\n"
-        "($\\lambda_{120} = -1,0000$, $\\tau_{\\max} = 1000\\,\\mathrm{ms}$)",
+        "Tangência comum\n$-\\epsilon = -1{,}0\\,\\mathrm{s}^{-1}$",
         xy=(-1.0, 0.0),
-        xytext=(-3050.0, 3220.0),
-        fontsize=7.6,
+        xytext=(-2750.0, 3150.0),
+        fontsize=8.3,
         fontweight="bold",
         color="#005a32",
         arrowprops=dict(arrowstyle="->", color="#005a32", lw=1.2),
-        bbox=dict(boxstyle="round,pad=0.26", facecolor="#f7fcf5", edgecolor="#2ca02c", alpha=0.94),
+        bbox=dict(boxstyle="round,pad=0.28", facecolor="#f7fcf5", edgecolor="#2ca02c", alpha=0.94),
         zorder=9,
     )
 
@@ -570,22 +554,22 @@ def plot_eigenvalues_and_gershgorin(
     ax1.set_ylim(-4150.0, 4150.0)
     ax1.set_aspect("equal", adjustable="box")
     ax1.set_title(
-        "(a) Espectro $\\sigma(A)$ e Discos de Gershgorin $\\mathcal{D}_i$ ($N = 120$)",
+        "(a) Espectro $\\sigma(A)$ e Discos de Gershgorin ($N = 120$)",
         fontweight="bold",
-        pad=14,
+        pad=12,
     )
-    ax1.set_xlabel("Parte Real $\\mathrm{Re}(\\lambda)$ [$\\mathrm{s}^{-1}$] (Taxa de decaimento)")
+    ax1.set_xlabel("Parte Real $\\mathrm{Re}(\\lambda)$ [$\\mathrm{s}^{-1}$]")
     ax1.set_ylabel("Parte Imaginária $\\mathrm{Im}(\\lambda)$ [$\\mathrm{rad/s}$]")
     ax1.grid(True, linestyle=":", alpha=0.45)
     ax1.legend(
         loc="lower right",
-        fontsize=7.0,
+        fontsize=7.9,
         framealpha=0.95,
-        borderpad=0.32,
+        borderpad=0.35,
         handletextpad=0.35,
     )
 
-    # Inset no Painel (a): posicionado no semiplano inferior esquerdo sem tocar a legenda
+    # Inset no Painel (a): zoom nos modos complexos e lentos (sem atribuição modal não verificada)
     ax1_inset = ax1.inset_axes([0.11, 0.10, 0.36, 0.29])
     ax1_inset.axhline(0.0, color="#555555", linewidth=0.6, alpha=0.6)
     ax1_inset.axvline(-1.0, color="#2ca02c", linestyle=":", linewidth=1.0, alpha=0.9)
@@ -618,34 +602,24 @@ def plot_eigenvalues_and_gershgorin(
     ax1_inset.set_xlim(-1440.0, 120.0)
     ax1_inset.set_ylim(-84.0, 84.0)
     ax1_inset.set_title(
-        "Zoom: Núcleo Oscilatório ($\\Delta 7$/EPG/PEN)",
-        fontsize=6.8,
+        "Zoom: modos complexos",
+        fontsize=7.8,
         fontweight="bold",
         pad=3,
     )
-    ax1_inset.set_xlabel("$\\mathrm{Re}(\\lambda)$ [$\\mathrm{s}^{-1}$]", fontsize=6.5, labelpad=1)
-    ax1_inset.set_ylabel("$\\mathrm{Im}(\\lambda)$ [$\\mathrm{rad/s}$]", fontsize=6.5, labelpad=1)
-    ax1_inset.tick_params(labelsize=6.1)
+    ax1_inset.set_xlabel("$\\mathrm{Re}(\\lambda)$", fontsize=7.2, labelpad=1)
+    ax1_inset.set_ylabel("$\\mathrm{Im}(\\lambda)$", fontsize=7.2, labelpad=1)
+    ax1_inset.tick_params(labelsize=6.8)
     ax1_inset.grid(True, linestyle=":", alpha=0.45)
     ax1_inset.annotate(
-        f"$|\\mathrm{{Im}}|_{{\\max}} = {analysis['max_imag_abs']:.1f}$\n"
-        f"(EPG$\\leftrightarrow$PEN)",
+        f"$|\\mathrm{{Im}}|_{{\\max}} = {analysis['max_imag_abs']:.1f}$".replace(".", "{,}"),
         xy=(-856.4, 56.73),
-        xytext=(-650.0, 32.0),
-        fontsize=5.8,
+        xytext=(-650.0, 42.0),
+        fontsize=7.0,
         color="#a63603",
         fontweight="bold",
-        arrowprops=dict(arrowstyle="->", color="#a63603", lw=0.75),
-        bbox=dict(boxstyle="round,pad=0.14", facecolor="white", alpha=0.92, edgecolor="#fdd0a2"),
-    )
-    ax1_inset.annotate(
-        "OA-VPM3 ($-12,9$)",
-        xy=(-12.95, 0.0),
-        xytext=(-760.0, -68.0),
-        fontsize=5.9,
-        color="#005a32",
-        fontweight="bold",
-        arrowprops=dict(arrowstyle="->", color="#005a32", lw=0.75),
+        arrowprops=dict(arrowstyle="->", color="#a63603", lw=0.8),
+        bbox=dict(boxstyle="round,pad=0.16", facecolor="white", alpha=0.92, edgecolor="#fdd0a2"),
     )
 
     # =========================================================================
@@ -705,15 +679,13 @@ def plot_eigenvalues_and_gershgorin(
     ax2.set_ylabel("Magnitude espectral / singular [$\\mathrm{s}^{-1}$] (escala log)")
     ax2.grid(True, which="both", linestyle=":", alpha=0.45)
 
-    # Anotações de destaque no Painel (b)
+    # Anotações concisas no Painel (b)
     ax2.annotate(
-        f"Mega-hubs LPsP ($k = 1, 2$)\n"
-        f"$1 + d_1 = 3709\\,\\mathrm{{s}}^{{-1}}$\n"
-        f"$|\\mathrm{{Re}}(\\lambda_1)| = {re_abs_sorted[0]:.2f}\\,\\mathrm{{s}}^{{-1}}$\n"
-        f"$\\sigma_1(A) = {sv_sorted[0]:.2f}\\,\\mathrm{{s}}^{{-1}}$",
+        f"Hubs LPsP ($k = 1, 2$)\n"
+        + f"$|\\mathrm{{Re}}(\\lambda_1)| = {re_abs_sorted[0]:.2f}\\,\\mathrm{{s}}^{{-1}}$".replace(".", "{,}"),
         xy=(1, re_abs_sorted[0]),
-        xytext=(15, 2100.0),
-        fontsize=8.0,
+        xytext=(15, 2250.0),
+        fontsize=8.5,
         fontweight="bold",
         color="#7f0000",
         arrowprops=dict(arrowstyle="->", color="#7f0000", lw=1.2),
@@ -721,47 +693,31 @@ def plot_eigenvalues_and_gershgorin(
     )
 
     ax2.annotate(
-        f"Platô Anelar ($k = 3\\dots 117$)\n"
-        f"$\\Delta 7$, EPG e PEN\n"
-        f"Correlação $r = {analysis['corr_conductance_eigenvalue']:.4f}$\n"
-        f"(desvio mediano ${analysis['median_rel_error_gershgorin_pct']:.2f}\\%$)",
+        f"Correlação $r = {analysis['corr_conductance_eigenvalue']:.4f}$".replace(".", "{,}"),
         xy=(55, re_abs_sorted[54]),
-        xytext=(34, 105.0),
-        fontsize=8.0,
+        xytext=(34, 145.0),
+        fontsize=8.6,
+        fontweight="bold",
         color="#08306b",
         arrowprops=dict(arrowstyle="->", color="#08306b", lw=1.15),
-        bbox=dict(boxstyle="round,pad=0.28", facecolor="#f7fbff", edgecolor="#6baed6", alpha=0.94),
+        bbox=dict(boxstyle="round,pad=0.26", facecolor="#f7fbff", edgecolor="#6baed6", alpha=0.94),
     )
 
     ax2.annotate(
-        f"Modo Lento ($k = 120$) e Condicionamento\n"
-        f"$|\\lambda_{{120}}| = \\epsilon = 1,0000\\,\\mathrm{{s}}^{{-1}} \\Rightarrow S(A) = {analysis['stiffness_ratio_S']:.2f}$\n"
-        f"$\\sigma_{{120}}(A) = {sv_sorted[-1]:.4f}\\,\\mathrm{{s}}^{{-1}} \\Rightarrow \\kappa_2(A) = {analysis['cond_2_A']:.2f}$",
+        f"Modo lento ($k = 120$)\n"
+        + f"$S(A) = {analysis['stiffness_ratio_S']:.2f}$  |  $\\kappa_2(A) = {analysis['cond_2_A']:.2f}$".replace(".", "{,}"),
         xy=(120, sv_sorted[-1]),
-        xytext=(36, 0.42),
-        fontsize=8.0,
+        xytext=(28, 0.45),
+        fontsize=8.5,
         fontweight="bold",
         color="#00441b",
         arrowprops=dict(arrowstyle="->", color="#00441b", lw=1.2),
         bbox=dict(boxstyle="round,pad=0.28", facecolor="#f7fcf5", edgecolor="#2ca02c", alpha=0.94),
     )
 
-    # Caixa de resumo de estabilidade crítica para Parte 3
-    ax2.text(
-        0.03,
-        0.37,
-        f"Limite de Passo nos Métodos Explícitos:\n"
-        f"• Euler Explícito: $h_{{\\mathrm{{crit, EE}}}} = {analysis['h_crit_euler']*1000:.3f}\\,\\mathrm{{ms}}$ ({analysis['h_crit_euler']:.6f} s)\n"
-        f"• Runge-Kutta 4 (RK4): $h_{{\\mathrm{{crit, RK4}}}} = {analysis['h_crit_rk4']*1000:.3f}\\,\\mathrm{{ms}}$ ({analysis['h_crit_rk4']:.6f} s)",
-        transform=ax2.transAxes,
-        fontsize=7.9,
-        color="#222222",
-        bbox=dict(boxstyle="round,pad=0.32", facecolor="#fff7bc", edgecolor="#d95f0e", alpha=0.93),
-    )
-
     ax2.legend(
         loc="upper right",
-        fontsize=7.8,
+        fontsize=8.2,
         framealpha=0.94,
     )
 

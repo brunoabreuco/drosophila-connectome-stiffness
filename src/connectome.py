@@ -424,8 +424,8 @@ def plot_connectome_hubs(
         {
             "font.family": "sans-serif",
             "font.sans-serif": ["DejaVu Sans", "Arial", "Helvetica"],
-            "font.size": 10,
-            "axes.titlesize": 11.5,
+            "font.size": 10.5,
+            "axes.titlesize": 11.6,
             "axes.labelsize": 10.5,
         }
     )
@@ -483,14 +483,16 @@ def plot_connectome_hubs(
     ax1.set_xticks([0, 20, 43, 60, 80, 100, 119])
     ax1.set_yticks([0, 20, 43, 60, 80, 100, 119])
 
+    nnz_pt = f"{nnz:,}".replace(",", ".")
+    sp_pt = f"{sparsity:.1f}".replace(".", ",")
     ax1.text(
         0.03,
         0.04,
-        f"Conexões ativas: {nnz:,} / 14.400\nEsparsidade: {sparsity:.1f}% ($W_{{ii}} = 0$)".replace(",", "."),
+        f"{nnz_pt} conexões | {sp_pt}% zeros",
         transform=ax1.transAxes,
-        fontsize=8.5,
+        fontsize=8.8,
         color="white",
-        bbox=dict(boxstyle="round,pad=0.35", facecolor="black", alpha=0.72, edgecolor="#00e5ff"),
+        bbox=dict(boxstyle="round,pad=0.32", facecolor="black", alpha=0.72, edgecolor="#00e5ff"),
     )
 
     # -------------------------------------------------------------------------
@@ -514,16 +516,15 @@ def plot_connectome_hubs(
         linewidth=1.2,
     )
     ax2.text(
-        8.0,
-        mean_din + 240.0,
-        f"Média $\\bar{{d}}_{{\\mathrm{{in}}}} = {mean_din:.1f}$ sinapses",
-        fontsize=8.2,
+        33.0,
+        mean_din + 145.0,
+        f"Média $\\bar{{d}} = {mean_din:.1f}$".replace(".", "{,}"),
+        fontsize=8.6,
         fontweight="bold",
         color="#222222",
-        bbox=dict(boxstyle="round,pad=0.22", facecolor="white", alpha=0.88, edgecolor="#cccccc"),
     )
 
-    # Anotações de d_max (Hub) e d_min (Periférico)
+    # Anotações concisas de d_max (Hub) e d_min (Periférico)
     idx_max = int(order_din[0])
     idx_min = int(order_din[-1])
     hub_info = neurons[idx_max]
@@ -532,28 +533,25 @@ def plot_connectome_hubs(
     d_min = float(d_in[idx_min])
 
     ax2.annotate(
-        f"Maior Hub ($d_{{\\max}} = {int(d_max)}$)\n"
-        f"{hub_info['type']} (ID {hub_info['bodyId']})",
+        f"Hub {hub_info['type']}\n$d_{{\\max}} = {int(d_max)}$",
         xy=(1, d_max),
-        xytext=(5, d_max * 0.44),
-        fontsize=8.4,
+        xytext=(7, d_max * 0.46),
+        fontsize=8.8,
         fontweight="bold",
         color="#7f2704",
         arrowprops=dict(arrowstyle="->", color="#7f2704", lw=1.3),
-        bbox=dict(boxstyle="round,pad=0.3", facecolor="#fff5eb", edgecolor="#fd8d3c"),
+        bbox=dict(boxstyle="round,pad=0.28", facecolor="#fff5eb", edgecolor="#fd8d3c"),
     )
 
     ax2.annotate(
-        f"Periférico ($d_{{\\min}} = {int(d_min)}$)\n"
-        f"{periph_info['type']} (ID {periph_info['bodyId']})\n"
-        f"Disparidade $d_{{\\max}}/d_{{\\min}} = {d_max/d_min:.1f}\\times$",
+        f"{periph_info['type']}: $d_{{\\min}} = {int(d_min)}$\nDisparidade ${d_max/d_min:.1f}\\times$".replace(".", "{,}"),
         xy=(120, d_min),
-        xytext=(73, d_max * 0.34),
-        fontsize=8.4,
+        xytext=(74, d_max * 0.36),
+        fontsize=8.8,
         fontweight="bold",
         color="#333333",
         arrowprops=dict(arrowstyle="->", color="#333333", lw=1.2),
-        bbox=dict(boxstyle="round,pad=0.3", facecolor="#f7f7f7", edgecolor="#969696"),
+        bbox=dict(boxstyle="round,pad=0.28", facecolor="#f7f7f7", edgecolor="#969696"),
     )
 
     ax2.set_title(
@@ -578,22 +576,22 @@ def plot_connectome_hubs(
     ax2.legend(
         handles=legend_elements,
         loc="upper right",
-        fontsize=7.9,
+        fontsize=8.4,
         framealpha=0.94,
         title="Família Celular (PB)",
-        title_fontsize=8.2,
+        title_fontsize=8.7,
     )
 
     # Inset: Histograma da distribuição de d_i posicionado sem sobrepor a legenda
-    ax_inset = ax2.inset_axes([0.34, 0.54, 0.26, 0.33])
+    ax_inset = ax2.inset_axes([0.34, 0.54, 0.25, 0.32])
     bins = np.linspace(0, d_max * 1.02, 16)
     ax_inset.hist(d_in, bins=bins, color="#3182bd", edgecolor="white", alpha=0.88)
     ax_inset.axvline(mean_din, color="#222222", linestyle="--", linewidth=1.0)
     ax_inset.axvline(d_max, color="#d62728", linestyle="-", linewidth=1.1)
-    ax_inset.set_title("Histograma de $d_i$", fontsize=7.9, fontweight="bold", pad=4)
-    ax_inset.set_xlabel("$d_i$ (sinapses)", fontsize=7.3)
-    ax_inset.set_ylabel("Neurônios", fontsize=7.3)
-    ax_inset.tick_params(labelsize=6.8)
+    ax_inset.set_title("Histograma de $d_i$", fontsize=8.4, fontweight="bold", pad=4)
+    ax_inset.set_xlabel("$d_i$", fontsize=7.8)
+    ax_inset.set_ylabel("N", fontsize=7.8)
+    ax_inset.tick_params(labelsize=7.3)
     ax_inset.grid(axis="y", linestyle=":", alpha=0.4)
 
     fig.suptitle(
